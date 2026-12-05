@@ -1,0 +1,79 @@
+---
+title: "Document Options"
+subtitle: "Margins, running headers and fonts"
+author: "Engineering team"
+orientation: portrait
+margin-top: 24
+margin-bottom: 22
+margin-left: 22
+margin-right: 18
+header-line-1: "EXAMPLE ENGINEERING"
+header-line-2: "Project: offline worksheet"
+header-line-3: "Revision A"
+header-image: "tramemath-logo.png"
+header-image-position: left
+header-image-width: 15
+header-rule: true
+footer-line-1: "Prepared for demonstration"
+footer-line-2: "Review inputs before engineering use"
+footer-rule: true
+font-cover-title-family: "DejaVu Sans"
+font-cover-title-size: 30
+font-cover-title-color: "#145b8c"
+font-cover-subtitle-family: "DejaVu Sans"
+font-cover-subtitle-size: 16
+font-cover-subtitle-color: "#526070"
+font-heading-1-family: "DejaVu Sans"
+font-heading-1-size: 18
+font-heading-1-color: "#145b8c"
+font-heading-2-family: "DejaVu Sans"
+font-heading-2-size: 14
+font-heading-2-color: "#145b8c"
+font-heading-3-family: "DejaVu Sans"
+font-heading-3-size: 11
+font-heading-3-color: "#145b8c"
+font-body-family: "DejaVu Sans"
+font-body-size: 10
+font-body-color: "#203547"
+font-table-fixed-family: "DejaVu Sans"
+font-table-fixed-size: 10
+font-table-fixed-color: "#145b8c"
+font-table-body-family: "DejaVu Sans"
+font-table-body-size: 10
+font-table-body-color: "#203547"
+font-header-family: "DejaVu Sans"
+font-header-size: 8
+font-header-color: "#526070"
+font-footer-family: "DejaVu Sans"
+font-footer-size: 8
+font-footer-color: "#526070"
+font-math-family: "New Computer Modern Math"
+font-math-size: 12
+font-math-color: "#000000"
+font-description-family: "DejaVu Sans"
+font-description-size: 9
+font-description-color: "#526070"
+---
+@summary
+# Document appearance
+Use the Options gear to edit these front-matter fields graphically. Dimensions are millimetres; font sizes are points; colors use hexadecimal RGB.
+
+## Paragraph and equations
+The running header has three text lines and a left-hand logo. The footer has two lines. Their optional thin rules help separate them from the body.
+>>
+span = 6 % m % Beam span
+load = 12 % kN/m % Uniform load
+moment = load*span^2/8 % kN*m % Bending moment
+<<
+
+### Styled table
+| Quantity | Value |
+| --- | ---: |
+| Span | 6 m |
+| Moment | 54 kN*m |
+: Styled table with a fixed first row and first column
+{fixed-rows=1 fixed-cols=1 widths=240,160}
+
+@newpage
+# Second page
+The running header and footer repeat. Font changes are stored in the .calc file and travel with it.

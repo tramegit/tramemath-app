@@ -1,0 +1,4 @@
+>>
+% Limit a value to the interval [lower, upper]. Inputs must have compatible units. Scalar inputs only.
+clamp = @(value, lower, upper) min(max(value, lower), upper);
+<<

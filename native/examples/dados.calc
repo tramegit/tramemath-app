@@ -1,0 +1,8 @@
+### Geometria e carregamento
+
+>>
+L = 4 % m % Comprimento do vão
+q = 5 % kN/m % Carga distribuída
+E = 200 % GPa % Módulo de elasticidade
+I = 8e-6 % m^4 % Momento de inércia
+<<

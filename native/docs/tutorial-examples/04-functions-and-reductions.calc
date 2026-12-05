@@ -1,0 +1,28 @@
+# Scalar functions
+>>
+root = sqrt(4m^2) % m % Square root with units
+positive = abs(-2m) % m % Absolute value
+exponential = exp(1)
+natural_log = log(exp(2))
+decimal_log = log10(100)
+floor_value = floor(2.7)
+ceiling_value = ceil(2.2)
+rounded = round(2.6)
+radian_sine = sin(pi/6)
+degree_sine = sind(30)
+degree_angle = atan2d(1m,1m)
+converted_angle = rad2deg(pi/4)
+<<
+
+# Vector reductions
+>>
+Vrd1 = 100 % kN % First resistance
+Vrd2 = 80 % kN % Second resistance
+resistances = [Vrd1 Vrd2]
+Vrd = min(Vrd1,Vrd2) % kN % Governing resistance
+largest = max(resistances) % kN % Largest resistance
+total = sum(resistances) % kN % Sum
+average = mean(resistances) % kN % Arithmetic mean
+empty = [] % kN % Typed empty vector
+empty_total = sum(empty) % kN % Empty sum retains its unit
+<<

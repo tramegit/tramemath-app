@@ -1,0 +1,120 @@
+---
+title: "Column buckling with discrete lateral springs"
+subtitle: "Euler-Bernoulli finite elements - generalized eigenproblem"
+language: en
+decimals: 4
+---
+# Model
+Pinned ends; four equally spaced interior lateral springs; 50 beam elements.
+Inputs use the conventional kN-cm system. Matrix entries are numerical because displacement and rotation degrees of freedom have different physical dimensions.
+>> hidden
+% ==================================================================
+% COLUMN BUCKLING (FEM) WITH LATERAL DISCRETE SPRINGS OR RESTRAINTS
+% ==================================================================
+
+% -----------------------------
+% INPUT DATA
+% -----------------------------
+E  = 20000        % Young modulus (kN/cm²)
+I  = 1673         % Moment of inertia (cm^4)
+L  = 1500         % Column length (cm)
+nk = 4            % number of springs equally spaced along the length of the columns.
+step = 10         % number of nodes for each segment
+
+% Discrete stiffness
+k_node = 20.121   % [kN/cm] (force per length per displacement)
+
+% -----------------------------
+% MESH
+% -----------------------------
+ne = step*(nk+1)  % total number of elements
+nn = ne + 1      % total number of nodes
+ndof = 2 * nn    % DOFs: w, theta
+Le = L / ne      % element length
+
+% -----------------------------
+% INITIALIZE MATRICES
+% -----------------------------
+K = zeros(ndof)   % elastic stiffness
+G = zeros(ndof)   % geometric stiffness
+
+% -----------------------------
+% ELEMENT MATRICES
+% -----------------------------
+ke = (E*I/Le^3) * ...
+   [12     6*Le   -12     6*Le;
+    6*Le   4*Le^2 -6*Le   2*Le^2;
+   -12    -6*Le    12    -6*Le;
+    6*Le   2*Le^2 -6*Le   4*Le^2];
+
+kg = (1/(30*Le)) * ...
+   [36     3*Le   -36     3*Le;
+    3*Le   4*Le^2 -3*Le  -Le^2;
+   -36    -3*Le    36    -3*Le;
+    3*Le  -Le^2   -3*Le   4*Le^2];
+
+% -----------------------------
+% ASSEMBLY
+% -----------------------------
+for e = 1:ne
+   dofs = [2*e-1 2*e 2*e+1 2*e+2];
+   K(dofs,dofs) = K(dofs,dofs) + ke;
+   G(dofs,dofs) = G(dofs,dofs) + kg;
+end
+
+% ---------------------------------
+% ADD LATERAL SPRINGS AT STEP NODES
+% ---------------------------------
+for i = 1:step:nn-1
+   dof_w = 2*i - 1;   % transverse displacement DOF
+   K(dof_w, dof_w) = K(dof_w, dof_w) + k_node;
+end
+
+% -----------------------------
+% BOUNDARY CONDITIONS (Pinned-Pinned)
+% -----------------------------
+bc = [1, 2*nn-1];   % w = 0 at both ends
+free_dofs = setdiff(1:ndof, bc);
+Kf = K(free_dofs, free_dofs);
+Gf = G(free_dofs, free_dofs);
+
+% -----------------------------
+% SOLVE EIGENVALUE PROBLEM
+% -----------------------------
+[V, D] = eig(Kf, Gf);
+Pcr = diag(D);
+Pcr = real(Pcr(Pcr > 0));
+[Pcr_sorted, idx] = sort(Pcr);
+
+% -----------------------------
+<<
+Young modulus: >> E % kN/cm^2 % <<. Inertia: >> I % cm^4 % <<.
+Length: >> L % cm % <<. Spring stiffness: >> k_node % kN/cm % <<.
+
+# Critical loads
+>>
+% -----------------------------
+printf('\nCRITICAL LOADS OF A SLENDER COLUMN');
+printf('\nWITH DISCRETE LATERAL RESTRAINTS \n\n');
+for i = 1:min(5,length(Pcr_sorted))
+   fprintf(' Mode %d: %0.4f kN\n', i, Pcr_sorted(i));
+end
+
+% -----------------------------
+<<
+
+# First buckling mode
+The horizontal coordinate is converted from centimetres to metres for this graph.
+>>
+% -----------------------------
+mode1 = zeros(ndof,1);
+mode1(free_dofs) = V(:,idx(1));
+w = mode1(1:2:end);
+x = linspace(0,L,nn);
+figure;
+plot(x/100, w/max(abs(w)), '-o','LineWidth',2);
+grid on;
+xlabel('x (m)');
+ylabel('Normalized displacement');
+title('Buckling Mode Shape');
+<<

@@ -1,0 +1,67 @@
+---
+title: Editable export test
+author: TRAMETOOLS Engenharia
+language: en
+company: TRAMETOOLS Engenharia
+client: Export verification
+cover-image: "image space.png"
+client-image: "image space.png"
+header-image: "image space.png"
+header-image-height: 16
+header-line-1: Engineering header
+footer-line-1: Calculation footer
+header-rule: true
+footer-rule: true
+---
+@cover
+@summary Custom Contents
+# Inputs
+% PRIVATE_COMMENT
+>> hidden
+PRIVATE_VALUE = 999;
+L = 4m;
+q = 5kN/m;
+<<
+>> include "include.calc" <<
+>>
+M_max = q*L^2/8 % kN*m % Maximum moment
+alpha = sqrt(2) % Greek quantity
+v = [-10 20 30] % kN % Forces
+positive = v(v>0kN) % kN % Positive forces
+A = [1 2;3 4] % mm % Matrix
+f_1 = @(x) sin(x)+0.1*x^2 % Anonymous function
+if M_max > 0kN*m
+disp('Condition OK')
+endif
+a = 1 % First parallel |
+b = 2 % Second parallel
+<<
+Inline area: >> 2m*3m % m^2 % << continues here.
+Another source line.
+Before **bold** after.
+
+@newline
+- First list item
+- Second list item
+[Reference](https://example.com)
+
+| Item | Value |
+| --- | ---: |
+| Second header | Fixed |
+| First<br>Second | >> M_max %kN*m% << |
+: Table caption
+{fixed-rows=2 fixed-cols=1 widths=1,2}
+
+![PNG caption](image space.png){width=45%} | ![SVG caption](drawing.svg){width=70%}
+@line
+@newpage
+# Plot
+>>
+x=linspace(0m,L,11);
+y=q.*x.*(L-x)/2;
+plot(x,y,"b-","linewidth",2);
+grid on;
+title("Moment diagram");
+xlabel("Position [m]");
+ylabel("Moment [kN.m]");
+<<

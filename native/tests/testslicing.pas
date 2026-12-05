@@ -1,0 +1,70 @@
+program TestSlicing;
+{$mode objfpc}{$H+}
+uses Classes, SysUtils, Math, CalcCore, CalcProgram, CalcDoc, CalcMath;
+var E:TCalcEngine; P:TCalcProgram; L,O:TStringList; Count:Integer; S,D,Before:string;
+procedure Check(B:Boolean; const Name:string);
+begin Inc(Count); if not B then raise Exception.Create('FAILED: '+Name) end;
+procedure Value(const X,Y:string);
+var A,B:TQuantity; I:Integer;
+begin
+ A:=E.Eval(X); B:=E.Eval(Y); Check(A.IsVector=B.IsVector,X+' scalar/array'); Check(Compatible(A,B),X+' units');
+ if A.IsVector then begin
+ Check((A.Rows=B.Rows) and (A.Cols=B.Cols),X+' shape'); Check(Length(A.Items)=Length(B.Items),X+' length');
+ for I:=0 to High(A.Items) do begin Check(Compatible(A.Items[I],B.Items[I]),X+' element unit'); Check(Abs(A.Items[I].V-B.Items[I].V)<1e-8,X+' element '+IntToStr(I)) end;
+ end else Check(Abs(A.V-B.V)<1e-8,X+' value');
+end;
+procedure Reject(const X:string; Assignment:Boolean=False);
+var Failed:Boolean;
+begin Failed:=False; try if Assignment then E.Statement(X) else E.Eval(X) except Failed:=True end; Check(Failed,'reject '+X) end;
+procedure Shape(const X:string; R,C:Integer; const UnitExpr:string);
+var A,B:TQuantity;
+begin A:=E.Eval(X); B:=E.Eval(UnitExpr); Check(A.IsVector and (A.Rows=R) and (A.Cols=C) and Compatible(A,B),X+' empty shape/unit') end;
+begin
+ E:=TCalcEngine.Create; P:=TCalcProgram.Create(E); L:=TStringList.Create; O:=nil;
+ try
+ E.Statement('v=[10 20 30 40 50 60] %kN%Loads'); E.Statement('vc=v'''); E.Statement('A=[1 2 3;4 5 6;7 8 9] %m%Lengths');
+ Value('v(2:5)','[20 30 40 50]*kN'); Value('v(1:2:6)','[10 30 50]*kN'); Value('v(6:-2:1)','[60 40 20]*kN');
+ Value('vc(2:5)','[20;30;40;50]*kN'); Value('v([3;1])','[30 10]*kN'); Value('vc([3 1])','[30;10]*kN');
+ Value('v(:)','[10;20;30;40;50;60]*kN'); Value('vc(:)','vc'); Value('v(1)','10kN');
+ Value('A(:,1)','[1;4;7]*m'); Value('A(1,:)','[1 2 3]*m'); Value('A(:,:)','A');
+ Value('A(1:2,2:3)','[2 3;5 6]*m'); Value('A(3:-1:1,3:-2:1)','[9 7;6 4;3 1]*m');
+ Value('A([3 1],[2 2 1])','[8 8 7;2 2 1]*m');
+ Value('A(2:5)','[4 7 2 5]*m'); Value('A([2;5])','[4;5]*m'); Value('A(:)','[1;4;7;2;5;8;3;6;9]*m');
+ Value('A([1 3;2 4])','[1 7;4 2]*m'); Value('v([1 3;2 4])','[10 30;20 40]*kN');
+ Value('A(2,3)','6m'); Value('A([2],[3])','[6]*m'); Value('v(2:2)','[20]*kN');
+ Value('v(end)','60kN'); Value('v(2:end-1)','[20 30 40 50]*kN'); Value('v(end:-2:1)','[60 40 20]*kN');
+ Value('A(end,:)','[7 8 9]*m'); Value('A(:,end)','[3;6;9]*m'); Value('A(1:end-1,2:end)','[2 3;5 6]*m');
+ Value('A(end)','9m'); Value('A(min(end,2),end-1)','5m');
+ E.Statement('ix=[2 1]'); Value('A(ix(end),end)','3m');
+ E.Statement('R=[1 2 3;4 5 6]'); Value('R(end,:)','[4 5 6]'); Value('R(:,end)','[3;6]'); Value('R(1,end-1)','2'); Value('R(end)','6');
+ Value('R(ix(end),end)','3'); Value('R(ix(R(1,end-1)),end)','3');
+ Shape('v(5:2)',1,0,'1N'); Shape('vc(5:2)',0,1,'1N'); Shape('A([],1)',0,1,'1m'); Shape('A(1,[])',1,0,'1m'); Shape('A([],:)',0,3,'1m'); Shape('A(:,[])',3,0,'1m');
+ E.Statement('empty=[] %cm%Empty lengths'); Shape('empty(:)',0,1,'1m'); Shape('empty(1:0)',1,0,'1m'); Value('sum(empty(:))','0m');
+ S:=E.Statement('part=v(2:5) %kN%Selected loads'); Check(Pos('20, 30, 40, 50] kN — Selected loads',S)>0,'slice output units/description');
+ S:=E.Statement('column=A(:,1) %cm%Selected lengths'); Check(Pos('100; 400; 700] cm — Selected lengths',S)>0,'slice conversion/description');
+ E.Statement('copy=A'); E.Statement('copy(:,1)=[10;20;30] %cm%New column'); Value('copy(:,1)','[0.1;0.2;0.3]*m'); Value('A(:,1)','[1;4;7]*m');
+ E.Statement('copy(1,:)=2 %m%Constant row'); Value('copy(1,:)','[2 2 2]*m');
+ E.Statement('copy(2:3,2:3)=[10 20;30 40] %cm%Submatrix'); Value('copy','[2 2 2;0.2 0.1 0.2;0.3 0.3 0.4]*m');
+ E.Statement('linear=A'); E.Statement('linear(2:5)=[20 30;40 50] %m%Linear update'); Value('linear','[1 30 3;20 50 6;40 8 9]*m');
+ E.Statement('linear(:)=A(:)'); Value('linear','A'); E.Statement('linear(:,[1 3])=linear(:,[3 1])'); Value('linear','[3 2 1;6 5 4;9 8 7]*m');
+ E.Statement('w=v'); E.Statement('w(2:4)=w(1:3)'); Value('w','[10 10 20 30 50 60]*kN'); Value('v','[10 20 30 40 50 60]*kN');
+ E.Statement('w([2 2])=[8 9] %kN%Repeated index'); Value('w(2)','9kN');
+ E.Statement('w(end-1:end)=0'); Value('w(5:6)','[0 0]*kN');
+ E.Statement('w(2:3)=[7] %kN%Single value expansion'); Value('w(2:3)','[7 7]*kN');
+ E.Statement('scalar=2 %m%Length'); Value('scalar(:)','[2]*m'); Value('scalar(1,1)','2m');
+ Reject('v(0:2)'); Reject('v(1:7)'); Reject('v([1 1.5])'); Reject('v([1m 2m])'); Reject('v(1m:1m:2m)'); Reject('A(:,4)'); Reject('A(4,:)'); Reject('A(:,0)');
+ Reject('A(:,1,1)'); Reject('A()'); Reject('A(1:)'); Reject('A(:+1)'); Reject('A(end+1)'); Reject('end'); Reject(':'); Reject('sin(:)');
+ Value('true || missing(:,end)','1'); Value('false && A(100:end)','0'); Reject('A(:,0)'); Value('R(:,end)','[3;6]');
+ Before:=QuantityText(E.Eval('A')); Reject('A(:,1)=[1 2 3] %m%Wrong shape',True); Reject('A(1,:)=[1;2;3] %m%Wrong shape',True);
+ Reject('A(1:2,1:2)=[1 2 3 4] %m%Wrong shape',True); Reject('A(:,1)=[1;2] %m%Wrong count',True); Reject('A(:,1)=1s',True);
+ Reject('A(1:2,1:2)=[]',True); Reject('A(:,4)=1m',True); Check(QuantityText(E.Eval('A'))=Before,'rejected assignments are atomic');
+ E.Statement('A([],1)=0'); Check(QuantityText(E.Eval('A'))=Before,'empty selection assignment is a no-op');
+ L.Text:='function result=first_column(data)'+#10+'result=data(:,1);'+#10+'end'+#10+'selected=first_column(A) %m%Column'+#10+'f=@(data) data(1,:)'+#10+'selected_row=f(A) %m%Row'+#10+'for index=1:3'+#10+'A(index,:)=index*1m;'+#10+'end'+#10+'plot(v(1:3),v(4:6));';
+ O:=P.Execute(L); Value('selected','[1;4;7]*m'); Value('selected_row','[1 2 3]*m'); Value('A','[1 1 1;2 2 2;3 3 3]*m');
+ S:=MathExpression('A(:,1)'); Check(Pos('op(":")',S)>0,'bare colon math rendering');
+ S:=MathExpression('v(2:2:end)'); Check(Pos('op(":")',S)>0,'range math rendering');
+ D:=BuildDocument('>>'+#10+'A=[1 2;3 4] %kN%Loads'+#10+'column=A(:,1) %kN%Column loads'+#10+'A(1,:)=0 %kN%Reset row'+#10+'<<',ExpandFileName('/tmp/slicing-test.calc'),True);
+ Check(Pos('Column loads',D)>0,'document description'); Check(Pos('op(":")',D)>0,'document index typesetting'); Check(Pos('mat(delim:',D)>0,'column result matrix typesetting');
+ WriteLn(Count,' slicing checks passed');
+ finally O.Free; L.Free; P.Free; E.Free end;
+end.

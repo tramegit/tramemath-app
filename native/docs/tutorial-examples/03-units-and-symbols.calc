@@ -1,0 +1,16 @@
+# Units, descriptions and mathematical notation
+>>
+a = 200 % Bags of flour
+L = 4 % m % Reference length
+d = 30 % cm % Effective depth
+k = 1.6 - d/100cm % Dimensionless factor
+A_min = 200 % cm^2 % Minimum area
+F_1 = 100 % kN % Applied force
+sigma_adm = F_1/A_min % MPa % Stress
+Delta = 2 % mm % Length change
+epsilon = Delta/L % Strain
+alpha = 0.3 % Radian angle
+theta = 30 % Angle in decimal degrees
+F_theta = F_1*cosd(theta) % kN % Force component
+F_1 % N % Same force displayed in newtons
+<<

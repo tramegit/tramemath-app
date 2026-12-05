@@ -1,0 +1,31 @@
+---
+title: "Landscape report with a centered header logo"
+orientation: landscape
+margin-top: 24
+margin-bottom: 22
+margin-left: 20
+margin-right: 20
+header-image: "tramemath-logo.png"
+header-image-position: center
+header-image-width: 15
+header-line-1: "Landscape worksheet"
+header-line-2: "Centered logo with text on the right"
+header-line-3: "TrameMath Options example"
+header-rule: true
+footer-line-1: "First footer line"
+footer-line-2: "Second footer line"
+footer-rule: true
+---
+# A wider page
+The Options dialog supports left, center and right logo positions. For a right logo, the text is on its left.
+>> size 16
+force = 100 % kN % Applied force
+area = 25 % cm^2 % Cross-sectional area
+stress = force/area % MPa % Average stress
+<<
+
+| Item | Load | Area | Stress |
+| --- | ---: | ---: | ---: |
+| Example | 100 kN | 25 cm^2 | 40 MPa |
+: A landscape summary table
+{fixed-rows=1 fixed-cols=1 widths=200,180,180,180}

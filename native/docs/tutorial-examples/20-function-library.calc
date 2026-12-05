@@ -1,0 +1,26 @@
+---
+title: "Functions and reusable categories"
+---
+# A documented function
+>>
+% Rectangle area from two compatible length arguments.
+function result = tutorial_rectangle_area(base,height)
+  result = base*height;
+endfunction
+area = tutorial_rectangle_area(2m,3m) % m^2 % Result with physical units
+<<
+
+To save this function, put the editor cursor on its declaration and use Add function in the Functions panel. The first preceding comment is its description. Choose or create a subcategory; nested folders form the category tree.
+
+Search for a function or constant in the Functions panel. Select it to read its description. Double-click it or choose Insert to insert its name and parameters.
+
+# Anonymous functions and plotting
+>>
+scale_factor = 2;
+f = @(x) scale_factor*sin(x) + 0.1*x^2 % Captures the current factor
+plot(f,[-3 3],"color","blue","linewidth",2);
+grid on;
+title("Anonymous function");
+xlabel("x");
+ylabel("f(x)");
+<<

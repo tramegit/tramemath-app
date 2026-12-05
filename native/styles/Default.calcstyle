@@ -1,0 +1,52 @@
+---
+margin-top: 20
+margin-bottom: 20
+margin-left: 20
+margin-right: 20
+header-line-1: ""
+header-line-2: ""
+header-line-3: ""
+footer-line-1: ""
+footer-line-2: ""
+header-image: ""
+header-image-position: "left"
+header-image-width: 30
+header-rule: false
+footer-rule: false
+font-cover-title-family: "DejaVu Sans"
+font-cover-title-size: 30
+font-cover-title-color: "#183248"
+font-cover-subtitle-family: "DejaVu Sans"
+font-cover-subtitle-size: 16
+font-cover-subtitle-color: "#183248"
+font-heading-1-family: "DejaVu Sans"
+font-heading-1-size: 18
+font-heading-1-color: "#000000"
+font-heading-2-family: "DejaVu Sans"
+font-heading-2-size: 14
+font-heading-2-color: "#000000"
+font-heading-3-family: "DejaVu Sans"
+font-heading-3-size: 11
+font-heading-3-color: "#000000"
+font-body-family: "DejaVu Sans"
+font-body-size: 10
+font-body-color: "#000000"
+font-table-fixed-family: "DejaVu Sans"
+font-table-fixed-size: 10
+font-table-fixed-color: "#000000"
+font-table-body-family: "DejaVu Sans"
+font-table-body-size: 10
+font-table-body-color: "#000000"
+font-header-family: "DejaVu Sans"
+font-header-size: 9
+font-header-color: "#526070"
+font-footer-family: "DejaVu Sans"
+font-footer-size: 9
+font-footer-color: "#526070"
+font-math-family: "New Computer Modern Math"
+font-math-size: 12
+font-math-color: "#000000"
+font-description-family: "DejaVu Sans"
+font-description-size: 9
+font-description-color: "#526070"
+---

@@ -1,0 +1,35 @@
+>>
+% Método da bisseção: aproxima uma raiz de f no intervalo [a,b].
+% f: função objetivo; a e b: extremos esquerdo e direito do intervalo.
+% Pressupõe função contínua, a < b e sinais opostos nos extremos.
+% TOL: tolerância absoluta; N: número máximo de iterações.
+% p: aproximação da raiz de f.
+
+function p = bissecao(f, a, b)
+    N = 10^9;
+    TOL = 1e-6;
+
+    i = 1;
+    fa = f(a);
+    while (i <= N)
+        % Iteração da bisseção
+        p = a + (b-a)/2;
+        fp = f(p);
+
+        % Condição de parada
+        if ((fp == 0) || ((b-a)/2 < TOL))
+            return;
+        endif
+
+        % Bissecta o intervalo
+        i = i+1;
+        if (fa * fp > 0)
+            a = p;
+            fa = fp;
+        else
+            b = p;
+        endif
+    endwhile
+    printf("\nNúmero máximo de iterações excedido!");
+endfunction
+<<

@@ -1,0 +1,13 @@
+Independent numerical reference for 27-column-buckling-fem.calc
+
+Generated with GNU Octave 8.4.0, using the supplied element matrices, spring
+assembly, boundary conditions and eig(Kf,Gf). Only plotting was omitted from
+the independent run; the equations and mesh were unchanged.
+
+buckling-octave-loads.csv: all 100 positive critical loads, sorted ascending.
+buckling-octave-mode.csv: 51 transverse samples of the first mode, normalized
+by max(abs(w)). Eigenvector sign is arbitrary; tests compare up to sign.
+
+The regression also checks all generalized eigenpair residuals independently,
+rather than relying solely on these reference values. Octave is a developer
+cross-check, not an application or test-suite runtime dependency.

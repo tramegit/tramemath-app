@@ -1,0 +1,21 @@
+>>
+v = [-5 0 2 8 -1] % kN % Loads
+A = [5 20 10;30 0 40] % kN % Matrix of loads
+positive = v(v>0) % kN % Positive entries
+selected = A(A>10kN) % kN % Column-major selection
+mask = (v>0)&(v<5kN) % Combined mask
+between = v(mask) % kN % Loads between zero and 5 kN
+outside = v((v<0)|(v>=8kN)) % kN % Either condition
+nonpositive = v(~(v>0)) % kN % Logical negation
+count = sum(v>0) % Number of positive loads
+fraction = mean(v>0) % Fraction of positive loads
+explicit_mask = logical([0 0 1 1 0])
+chosen = v(explicit_mask) % kN % Numeric-to-logical conversion
+columns = A(:,[false true true]) % kN % Column mask
+copy = A;
+copy(copy>=10kN) = 0 % kN % Update selected entries
+if any(v>0)
+  disp("Positive loads found")
+endif
+all_positive = all(v>0)
+<<

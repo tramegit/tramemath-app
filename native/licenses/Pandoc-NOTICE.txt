@@ -1,0 +1,15 @@
+Pandoc 3.14 — official Linux amd64 static executable
+Copyright John MacFarlane and contributors.
+License: GNU General Public License, version 2 or (at your option) any later version.
+
+Official binary archive:
+https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-linux-amd64.tar.gz
+Archive SHA-256: c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8
+
+Corresponding upstream source and build information:
+https://github.com/jgm/pandoc/tree/3.14
+https://github.com/jgm/pandoc/releases/tag/3.14
+https://pandoc.org/installing.html
+
+The executable is invoked as a separate command-line program.
+See Pandoc-GPL-2.0.txt for the license text.

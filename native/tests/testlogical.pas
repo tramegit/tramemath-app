@@ -1,0 +1,78 @@
+program TestLogical;
+{$mode objfpc}{$H+}
+uses Classes, SysUtils, Math, CalcCore, CalcProgram, CalcDoc, CalcMath;
+var E:TCalcEngine; P:TCalcProgram; L,O:TStringList; Count:Integer; S,D,Before:string;
+procedure Check(B:Boolean; const Name:string);
+begin Inc(Count); if not B then raise Exception.Create('FAILED: '+Name) end;
+procedure Value(const X,Y:string);
+var A,B:TQuantity; I:Integer;
+begin
+ A:=E.Eval(X); B:=E.Eval(Y); Check(A.IsVector=B.IsVector,X+' scalar/array'); Check(Compatible(A,B),X+' units');
+ if A.IsVector then begin
+ Check((A.Rows=B.Rows) and (A.Cols=B.Cols),X+' shape'); Check(Length(A.Items)=Length(B.Items),X+' count');
+ for I:=0 to High(A.Items) do begin Check(Compatible(A.Items[I],B.Items[I]),X+' item units'); Check(Abs(A.Items[I].V-B.Items[I].V)<1e-8,X+' item '+IntToStr(I)) end;
+ end else Check(Abs(A.V-B.V)<1e-8,X+' value');
+end;
+procedure Tag(const X:string; Logical:Boolean);
+var A:TQuantity; I:Integer;
+begin A:=E.Eval(X); Check(A.IsLogical=Logical,X+' type'); for I:=0 to High(A.Items) do Check(A.Items[I].IsLogical=Logical,X+' item type') end;
+procedure Shape(const X:string; R,C:Integer; const UnitExpr:string);
+var A,B:TQuantity;
+begin A:=E.Eval(X); B:=E.Eval(UnitExpr); Check(A.IsVector and (A.Rows=R) and (A.Cols=C) and Compatible(A,B),X+' empty shape/unit') end;
+procedure Reject(const X:string; Assignment:Boolean=False);
+var Failed:Boolean;
+begin Failed:=False; try if Assignment then E.Statement(X) else E.Eval(X) except Failed:=True end; Check(Failed,'reject '+X) end;
+begin
+ E:=TCalcEngine.Create; P:=TCalcProgram.Create(E); L:=TStringList.Create; O:=nil;
+ try
+ E.Statement('v=[-5 0 2 8 -1] %kN%Loads'); E.Statement('vc=v'''); E.Statement('A=[5 20 10;30 0 40] %kN%Load matrix');
+ Value('v(v>0)','[2 8]*kN'); Value('vc(vc>0)','[2;8]*kN'); Value('A(A>10kN)','[30;20;40]*kN');
+ Value('A(A>=10kN)','[30;20;10;40]*kN'); Value('A(A<10kN)','[5;0]*kN'); Value('A(A==10kN)','[10]*kN');
+ Value('A(A~=10kN)','[5;30;20;0;40]*kN'); Value('A(A!=10kN)','[5;30;20;0;40]*kN');
+ Value('10kN < A','[0 1 0;1 0 1]'); Value('A<=10000N','[1 0 1;0 1 0]'); Value('A>A-1kN','[1 1 1;1 1 1]');
+ E.Statement('mask=A>10kN % Selected entries'); Tag('mask',True); Tag('true',True); Tag('false',True); Tag('[true false]',True); Tag('[true 0]',False);
+ Value('A(mask)','[30;20;40]*kN'); Value('v([true false true false false])','[-5 2]*kN');
+ Value('v(logical([0 0 1 1 0]))','[2 8]*kN'); Value('v(logical([0;0;1;1;0]))','[2 8]*kN');
+ Value('v(logical([0 0;1 1]))','[0;8]*kN');
+ Value('A([true false],:)','[5 20 10]*kN'); Value('A(:,[false true true])','[20 10;0 40]*kN');
+ Value('A([true true],[false true false])','[20;0]*kN');
+ Value('v(true)','[-5]*kN'); Shape('v(false)',1,0,'1N'); Shape('A(false)',0,1,'1N');
+ Value('A(true)','[5]*kN'); Value('v([true false])','[-5]*kN'); Value('v(logical([0 0 1 0 0 0]))','[2]*kN'); Reject('v(logical([0 0 0 0 0 1]))');
+ Shape('v(v>100kN)',1,0,'1N'); Shape('vc(vc>100kN)',0,1,'1N'); Shape('A(A>100kN)',0,1,'1N');
+ Value('sum(A(A>100kN))','0N'); E.Statement('empty=[] %m%Empty'); Tag('empty>0',True); Shape('empty(empty>0)',1,0,'1m');
+ Value('v((v>0)&(v<5kN))','[2]*kN'); Value('v(v>0 & v<5kN)','[2]*kN'); Value('v((v<0)|(v>=8kN))','[-5 8 -1]*kN');
+ Value('v(~(v>0))','[-5 0 -1]*kN'); Value('v(!(v>0))','[-5 0 -1]*kN');
+ Value('A((A>10kN)&true)','[30;20;40]*kN'); Value('[true false] | false','[1 0]'); Value('~[0 2 -1]','[1 0 0]');
+ Value('true | false & false','1'); Value('false || true & false','0'); Value('false && unknown(1)','0'); Value('true || unknown(:,end)>0','1');
+ Value('true || (1m && unknown)','1'); Value('false && ([true false] || unknown)','0'); Reject('1m && true'); Reject('[true false] || true');
+ Value('any(v>0)','1'); Value('all(v>0)','0'); Value('all([])','1'); Value('any([])','0'); Value('sum(v>0)','2'); Value('mean(v>0)','0.4');
+ Tag('sum(v>0)',False); Tag('mean(v>0)',False); Tag('(v>0)+0',False); Tag('+(v>0)',False); Tag('abs(v>0)',False); Tag('sqrt(v>0)',False);
+ Tag('true:3',False); Value('true:3','[1 2 3]'); Tag('linspace(false,true,3)',False); Value('linspace(false,true,3)','[0 0.5 1]');
+ Tag('any(v>0)',True); Tag('~(v>0)',True); Tag('(v>0)&true',True); Tag('mask''',True); Tag('mask(:,1)',True); Tag('mask(mask)',True); Tag('logical([])',True);
+ E.Statement('numeric_mask=(v>0)+0'); Reject('v(numeric_mask)'); Reject('v([1 0])');
+ E.Statement('physical=logical([1 0]) %kN%Numbers with units'); Tag('physical',False); Value('physical','[1 0]*kN');
+ E.Statement('B=A'); S:=E.Statement('B(B>10kN)=0 %kN%Reset large loads'); Check(Pos('Reset large loads',S)>0,'assignment description'); Value('B','[5 0 10;0 0 0]*kN'); Value('A','[5 20 10;30 0 40]*kN');
+ E.Statement('B=A'); E.Statement('B(B>=10kN)=[1 2 3 4] %kN%New values'); Value('B','[5 2 3;1 0 4]*kN');
+ E.Statement('B(B==0)=9 %kN%Exact equality selector'); Value('B','[5 2 3;1 9 4]*kN');
+ E.Statement('w=v'); E.Statement('w(w>0)=w(w>0)*2'); Value('w','[-5 0 4 16 -1]*kN'); Value('v','[-5 0 2 8 -1]*kN');
+ E.Statement('B=A'); E.Statement('B([true false],:)=1 %kN%Replace row'); Value('B','[1 1 1;30 0 40]*kN');
+ E.Statement('B(:,[false true false])=0'); Value('B','[1 0 1;30 0 40]*kN');
+ E.Statement('saved=mask'); E.Statement('mask(mask)=0'); Tag('mask',True); Value('mask','[0 0 0;0 0 0]'); Value('saved','[0 1 0;1 0 1]');
+ E.Statement('mask(1,:)=2'); Tag('mask',True); Value('mask','[1 1 1;0 0 0]');
+ E.Statement('numbers=[2 3]'); E.Statement('numbers(1)=true'); Tag('numbers',False); Value('numbers','[1 3]');
+ S:=E.Statement('selected=A(A>10kN) %kN%Selected loads'); Check(Pos('30; 20; 40] kN — Selected loads',S)>0,'output unit and description');
+ S:=E.Statement('converted=A(A>10kN) %N%Newtons'); Check(Pos('30000; 20000; 40000] N — Newtons',S)>0,'selection unit conversion');
+ Reject('A>1m'); Reject('v(v>1s)'); Reject('A==1m'); Reject('empty>1s'); Reject('A>[1 2]'); Reject('A & true'); Reject('~A'); Reject('logical(A)');
+ Reject('(v>0)&&(v<10kN)'); Reject('(v>0)||false'); Reject('[true false]&[true;false]'); Reject('any(A)');
+ Before:=QuantityText(E.Eval('A')); Reject('A(A>10kN)=1m',True); Reject('A(A>10kN)=[1 2] %kN%Wrong size',True); Reject('A(logical([0 0 0 0 0 0 1]))=0',True); Check(QuantityText(E.Eval('A'))=Before,'invalid assignment is atomic');
+ E.Statement('A(A>100kN)=0'); Check(QuantityText(E.Eval('A'))=Before,'all-false assignment is a no-op');
+ L.Text:='total=0;'+#10+'for index=true:3'+#10+'total=total+index;'+#10+'end'; O:=P.Execute(L); Value('total','6'); Tag('index',False); O.Free; O:=nil;
+ L.Text:='positive=@(data) data(data>0)'+#10+'result=positive(v) %kN%Positive loads'+#10+'if any(v>0)'+#10+'disp(''Positive loads found'')'+#10+'endif'+#10+'plot(v(v>0),v(v>0));'; O:=P.Execute(L);
+ Value('result','[2 8]*kN'); Check(Pos('Positive loads found',O.Text)>0,'masks in conditions/functions'); Check(Pos('<polyline',O.Text)>0,'mask selection in plot');
+ S:=MathExpression('A(A>10kN)'); Check(Pos(' > ',S)>0,'comparison rendered as math');
+ S:=MathExpression('v((v>0)&(v<5kN))'); Check(Pos('op("&")',S)>0,'logical operator rendered as math');
+ D:=BuildDocument('>>'+#10+'A=[5 20;30 0] %kN%Loads'+#10+'selected=A(A>10kN) %kN%Selected loads'+#10+'A(A>=10kN)=0 %kN%Reset loads'+#10+'<<',ExpandFileName('/tmp/logical-test.calc'),True);
+ Check(Pos('Selected loads',D)>0,'document description'); Check(Pos(' > ',D)>0,'document comparison math');
+ WriteLn(Count,' logical indexing checks passed');
+ finally O.Free; L.Free; P.Free; E.Free end;
+end.

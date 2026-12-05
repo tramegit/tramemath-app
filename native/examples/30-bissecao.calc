@@ -1,0 +1,40 @@
+---
+decimals: 12
+---
+# Método da bisseção
+Encontrar a raiz positiva de x² - 2 no intervalo de 1 a 2.
+A função bissecao está disponível na biblioteca de funções do projeto.
+
+>>
+f = @(x) cos(x)  % Função objetivo   |
+a = 0 % Extremo esquerdo             |
+b =  pi % Extremo direito
+p = bissecao(f, a, b) % Aproximação da raiz     |
+ang = rad2deg(p)
+printf('Raiz aproximada: %.10f\n', p);
+erro = abs(p - pi/2) % Erro absoluto em relação a pi/2
+<<
+
+## Gráfico da função e da raiz
+A curva azul representa f(x). O ponto e a linha vermelhos indicam a raiz aproximada;
+os pontos pretos identificam os extremos do intervalo.
+
+>>
+figure
+plot(f, [a b], "color", "blue", "linestyle", "-", "linewidth", 2);
+hold on;
+line('xdata', [a b], 'ydata', [0 0], "color", "black", "linestyle", "--", "linewidth", 1);
+y_min = min(f(a), f(b), 0);
+y_max = max(f(a), f(b), 0);
+line('xdata', [p p], 'ydata', [y_min y_max], "color", "red", "linestyle", "--", "linewidth", 1);
+plot([a b], [f(a) f(b)], "marker", "o", "color", "black", "linestyle", "none", "linewidth", 1.5);
+plot([p], [f(p)], "marker", "o", "color", "red", "linestyle", "none", "linewidth", 2);
+hold off;
+grid on;
+title("Método da bisseção: função e raiz aproximada");
+xlabel("x");
+ylabel("f(x)");
+<<
+
+
+

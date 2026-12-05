@@ -1,0 +1,20 @@
+# Runtime preview caches
+**/.calc-build/
+
+# Pascal/Lazarus generated files
+*.o
+*.ppu
+*.or
+*.compiled
+*.bak
+*.lps
+
+# Local binaries, packages, state and private agent configuration
+native/bin/
+native/build/
+dist/
+.aws/
+.codex/
+.agents/
+**/__pycache__/
+*.ini

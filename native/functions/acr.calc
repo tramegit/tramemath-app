@@ -1,0 +1,6 @@
+>>
+% Area of a circle from its radius
+function ans = acr (r)
+  ans = pi*r^2
+end
+<<

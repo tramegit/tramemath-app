@@ -1,0 +1,4 @@
+>>
+% Linear interpolation between start_value and end_value. fraction is dimensionless (0 gives the start; 1 gives the end).
+lerp = @(start_value, end_value, fraction) start_value+(end_value-start_value)*fraction;
+<<

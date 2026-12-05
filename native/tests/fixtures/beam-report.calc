@@ -1,0 +1,8 @@
+@summary
+# Beam calculation
+>> include "beam-inputs.calc" <<
+>>
+Momento=q*L^2/8 % kN*m % Maximum bending moment
+Flecha=5*q*L^4/(384*E*I) % mm % Maximum displacement
+<<
+![Beam](beam.svg)

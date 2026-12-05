@@ -1,0 +1,43 @@
+---
+title: Beam serviceability study
+subtitle: Calculation, decision and moment diagram
+author: TrameMath tutorial
+---
+
+@summary
+
+# Inputs
+>>
+L = 6 % m % Beam span
+q = 12 % kN/m % Uniform load
+E = 200 % GPa % Young modulus
+I = 8e-5 % m^4 % Second moment of area
+<<
+
+# Results
+>>
+M_max = q*L^2/8 % kN*m % Maximum bending moment
+Flecha = 5*q*L^4/(384*E*I) % mm % Maximum displacement
+Limite = L/250 % mm % Serviceability limit
+if Flecha < Limite
+  disp("OK: displacement is below the limit")
+else
+  disp("Review: displacement exceeds the limit")
+endif
+<<
+
+# Moment diagram
+>>
+moment = @(z) q*z*(L-z)/2 % kN*m % Moment function
+positions = linspace(0m,L,121) % m % Positions;
+values = moment(positions) % kN*m % Moments;
+V0 = L/2 % m % Position of maximum moment
+Mmin = 0 % kN*m % Minimum moment
+Mmax = max(values) % kN*m % Maximum moment
+plot(positions,values,"color","blue","linewidth",2);
+grid on;
+line("xdata",[V0 V0],"ydata",[Mmin Mmax],"color","red","linewidth",1);
+title("Bending moment diagram");
+xlabel("Position [ m ]");
+ylabel("Moment [ kN.m ]");
+<<

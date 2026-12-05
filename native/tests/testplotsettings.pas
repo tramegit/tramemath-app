@@ -1,0 +1,53 @@
+program TestPlotSettings;
+{$mode objfpc}{$H+}
+uses Classes, SysUtils, CalcCore, CalcDoc, CalcMath, PlotSyntax;
+var E:TCalcEngine; L:TStringList; M,N:TPlotSource; G:TPlotSettings; Item:TPlotSeriesSettings; Count:Integer; S,D,Before:string;
+procedure Check(Value:Boolean; const Name:string);
+begin Inc(Count); if not Value then raise Exception.Create('FAILED: '+Name) end;
+procedure RejectWidth(const Value:string);
+var Failed:Boolean;
+begin Failed:=False; try ValidatePlotWidth(Value) except Failed:=True end; Check(Failed,'reject width '+Value) end;
+procedure Parse(const Value:string);
+begin M.Free; M:=nil; L.Text:=Value; M:=TPlotSource.Create(L) end;
+begin
+ E:=TCalcEngine.Create; L:=TStringList.Create; M:=nil; N:=nil;
+ try
+ Check(MathExpression('A_min')='attach(A, br: upright("min"))','word subscript'); Check(MathExpression('F_1')='attach(F, br: 1)','numeric subscript');
+ Check(Pos('br: 1',MathExpression('F_1^2'))>0,'subscript with exponent'); Check(Pos('tr: 2',MathExpression('F_1^2'))>0,'exponent kept');
+ Check(MathExpression('sigma_adm')='attach(σ, br: upright("adm"))','Greek base with subscript'); Check(MathExpression('F_theta')='attach(F, br: θ)','Greek subscript');
+ Check(MathExpression('alpha')='α','Greek lowercase'); Check(MathExpression('Delta')='Δ','Greek uppercase'); Check(MathExpression('theta_1')='attach(θ, br: 1)','Greek numeric subscript');
+ Check(Pos('br: 1',MathExpression('f_1(x)'))>0,'function name subscript'); Check(Pos('upright("kN")',MathExpression('2kN'))>0,'unit unchanged');
+ Check(Pos('italic("_internal")',MathExpression('_internal'))>0,'leading underscore literal'); Check(Pos('italic("A_")',MathExpression('A_'))>0,'trailing underscore literal');
+ Check(Pos('upright("min_x")',MathExpression('A_min_x'))>0,'remaining underscores kept literal'); Check(MathExpression('varepsilon')='ϵ','Greek variant');
+ E.Statement('A_min=2 %m^2%Area'); E.Statement('F_1=10 %kN%Force'); E.Statement('sigma_adm=F_1/A_min %kPa%Stress');
+ Check(Abs(E.Eval('sigma_adm').V-5000)<1e-9,'ASCII identifiers and physical calculations unchanged');
+ Parse('plot(x,y) outside calculation'+#10+'>>'+#10+'plot(x, y, "r--", "linewidth", 2);'+#10+'grid on'+#10+'line("xdata", [1 1], "ydata", [0 2], "color", "green", "linewidth", line_width);'+#10+'title(''Before, 50%'');'+#10+'xlabel("Depth");'+#10+'ylabel("Force");'+#10+'<<');
+ Check(M.Graphs.Count=1,'ignore prose and group overlay line'); G:=TPlotSettings(M.Graphs[0]); Check(G.Series.Count=2,'plot and line series');
+ Check(G.Grid and (G.TitleText='Before, 50%'),'read graph properties'); Check(G.XLabel='Depth','read x label'); Check(G.YLabel='Force','read y label');
+ Item:=TPlotSeriesSettings(G.Series[0]); Check((Item.Color='red') and (Item.Style='--') and (Item.Width='2'),'read line spec/options');
+ Check(TPlotSeriesSettings(G.Series[1]).Width='line_width','retain width expression'); Check(M.ClosestGraph(4)=0,'select graph near caret');
+ Before:=L.Text; G.TitleText:='Shear "A", 50%'; G.XLabel:='Depth [ m ]'; G.YLabel:='Force [ kN ]'; G.Grid:=False;
+ Item.Color:='black'; Item.Style:=':'; Item.Width:='2.5'; S:=M.UpdatedText(0);
+ Check(L.Text=Before,'model never changes source buffer'); Check(Pos('"xdata", [1 1]',S)>0,'line data preserved'); Check(Pos('"linewidth", line_width',S)>0,'context expression preserved');
+ Check(Pos('grid off;',S)>0,'grid written'); Check(Pos('"black"',S)>0,'color written'); Check(Pos('"A""',S)>0,'quotes doubled in title');
+ L.Text:=S; N:=TPlotSource.Create(L); Check(TPlotSettings(N.Graphs[0]).TitleText='Shear "A", 50%','quoted title round trip'); Check(N.UpdatedText(0)=S,'second Apply is stable'); N.Free; N:=nil;
+ Parse('>>'+#10+'plot(x,y);'+#10+'hold on;'+#10+'plot(x,z,"g:");'+#10+'hold off;'+#10+'title("First");'+#10+'plot(x,y);'+#10+'title("Second");'+#10+'<<');
+ Check(M.Graphs.Count=2,'hold groups curves into first graph'); Check(TPlotSettings(M.Graphs[0]).Series.Count=2,'held series count');
+ Check(M.ClosestGraph(7)=1,'second graph selected'); G:=TPlotSettings(M.Graphs[0]); G.Grid:=True; G.TitleText:='Changed'; S:=M.UpdatedText(0);
+ L.Text:=S; N:=TPlotSource.Create(L); Check(TPlotSettings(N.Graphs[0]).Grid,'changed graph grid'); Check(not TPlotSettings(N.Graphs[1]).Grid,'other graph does not inherit changed grid'); Check(TPlotSettings(N.Graphs[1]).TitleText='Second','other title retained'); N.Free; N:=nil;
+ G:=TPlotSettings(M.Graphs[0]); G.Changed:=True; G.TitleText:='Edited first'; G:=TPlotSettings(M.Graphs[1]); G.TitleText:='Edited second'; S:=M.UpdatedText(1);
+ Check((Pos('Edited first',S)>0) and (Pos('Edited second',S)>0),'retain edits across graph selection'); Check(Pos('hold on;',S)>0,'hold structure preserved');
+ Parse('>>'+#10+'if true'+#10+'  plot(x,y);'+#10+'  title("Inside");'+#10+'endif'+#10+'disp("After");'+#10+'<<'); S:=M.UpdatedText(0);
+ Check(Pos('  ylabel(',S)<Pos('endif',S),'settings stay inside control block'); Check(Pos('disp("After");',S)>0,'unrelated statements preserved');
+ Parse('>>'+#10+'plot(x,y,"xdata",[1 2],"linewidth",2);'+#10+'<<'); S:=M.UpdatedText(0); Check(Pos('plot(x, y, "xdata", [1 2]',S)>0,'plot data override preserved without corrupting prefix');
+ RejectWidth('0'); RejectWidth('-1'); RejectWidth('21'); RejectWidth(''); RejectWidth('1+'); ValidatePlotWidth('0.25'); ValidatePlotWidth('2*line_width');
+ Check(PlotString('a"b')='"a""b"','string escaping'); Check(FullPlotColor('r')='red','color alias');
+ D:=BuildDocument('>>'+#10+'A_min=2 %m^2%Area'+#10+'F_1=10 %kN%Force'+#10+'sigma_adm=F_1/A_min %kPa%Stress'+#10+'theta=30 %Angle'+#10+'Delta=1 %m%Change'+#10+'f_1=@(x) sin(x) + 0.1*x^2'+#10+'plot(f_1, [0 2], "color", "green", "linestyle", "--", "linewidth", 2);'+#10+'title("Function plot");'+#10+'<<',ExpandFileName('/tmp/plot-settings.calc'));
+ Check(Pos('br: upright("min")',D)>0,'document subscript'); Check(Pos('σ',D)>0,'document Greek'); Check(Pos('#228833',D)>0,'styled function interval plot'); Check(Pos('8 5',D)>0,'function line style');
+ D:=BuildDocument('>>'+#10+'f=@(x) x^2'+#10+'plot(f,"r:","linewidth",3);'+#10+'<<',ExpandFileName('/tmp/function-plot.calc')); Check(Pos('#d62728',D)>0,'styled default function interval');
+ Parse('>>'+#10+'x=[0 1];'+#10+'y=[0 2];'+#10+'plot(x,y);'+#10+'line("xdata",[1 1],"ydata",[0 2]);'+#10+'<<'); G:=TPlotSettings(M.Graphs[0]); G.TitleText:='Configured graph'; G.Grid:=True; TPlotSeriesSettings(G.Series[1]).Color:='red'; S:=M.UpdatedText(0);
+ D:=BuildDocument(S,ExpandFileName('/tmp/updated-plot.calc')); Check(Pos('Configured graph',D)>0,'edited source executes'); Check(Pos('#d62728',D)>0,'edited overlay renders');
+ Parse('>>'+#10+'x=[0 1];'+#10+'y=[0 2];'+#10+'for index=1:1'+#10+'  plot(x,y);'+#10+'  title("Original");'+#10+'  break'+#10+'endfor'+#10+'<<'); TPlotSettings(M.Graphs[0]).TitleText:='Before break'; S:=M.UpdatedText(0); D:=BuildDocument(S,ExpandFileName('/tmp/loop-plot.calc')); Check(Pos('Before break',D)>0,'plot settings execute before loop break');
+ WriteLn(Count,' symbol and plot settings checks passed');
+ finally N.Free; M.Free; L.Free; E.Free end;
+end.

@@ -1,0 +1,8 @@
+Bundled executable: bin/typst
+Version: typst 0.15.1 (9dfd3a08)
+Source: https://github.com/typst/typst
+Copyright (c) the Typst project contributors.
+Distributed under Apache License 2.0; see Typst-Apache-2.0.txt.
+The local distribution retains the unmodified Typst executable.
+This notice identifies the bundled tool; see upstream LICENSE/NOTICE files
+for the complete attribution of the compiler and its dependencies.

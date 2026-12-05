@@ -1,0 +1,29 @@
+---
+title: "15-smath-source"
+subtitle: "Imported from SMath: 15-smath-source.sm"
+author: ""
+date: ""
+decimals: 3
+---
+SMath import example: beam moment
+
+>>
+q = ((12*kN)/m) % (kN/m) % Uniform line load
+L = 6 % m % Beam span
+M_max = ((q*(L^2))/8) % (kN*m) % Maximum bending moment
+if (M_max<=((100*kN)*m))
+  status = 1;
+else
+  status = 2;
+endif
+if status == 1
+  disp("Within the example limit")
+elseif status == 2
+  disp("Above the example limit")
+endif
+<<
+
+@line
+Imported from 15-smath-source.sm.
+- `M.max` -> `M_max`
+Text-valued variables use numeric identifiers internally; their original messages are displayed with conditional disp commands.

@@ -1,0 +1,90 @@
+---
+title: "Polynomial curve fitting"
+subtitle: "Least squares, evaluation, derivatives and roots"
+language: en
+decimals: 6
+---
+# Observations
+The coefficient convention is descending powers: [a_n ... a_1 a_0].
+>>
+x = [0 1 2 3 4 5] % Observed coordinates
+y = [1 2.2 2.8 3.6 5.1 7.9] % Observed responses
+<<
+
+# Compare polynomial degrees
+This example follows the smallest training-residual criterion in the supplied script. With six observations the highest uniquely determined degree is five. A degree-five curve interpolates the observations; this is not evidence of better prediction on new data.
+>> hidden
+x = x(:);
+y = y(:);
+max_grau = min(6, length(x)-1);
+melhor_grau = 1;
+melhor_p = polyfit(x,y,1);
+melhor_erro = norm(y-polyval(melhor_p,x));
+comparison = zeros(max_grau,2);
+for grau = 1:max_grau
+   p = polyfit(x,y,grau);
+   y_est = polyval(p,x);
+   fit_error = norm(y-y_est);
+   comparison(grau,1) = grau;
+   comparison(grau,2) = fit_error;
+   if fit_error < melhor_erro
+      melhor_erro = fit_error;
+      melhor_p = p;
+      melhor_grau = grau;
+   endif
+endfor
+quadratic = polyfit(x,y,2);
+<<
+>>
+comparison % Columns: degree and residual 2-norm
+melhor_grau % Selected degree by training error
+melhor_erro % Training residual norm
+melhor_p % Selected coefficients in descending powers
+polyout(melhor_p,"x");
+<<
+
+@newpage
+# Fitted curves
+Black circles are the observations. The solid blue curve is selected by training error; the dashed green quadratic illustrates a simpler least-squares model.
+>>
+x_fit = linspace(min(x),max(x),200)';
+y_fit = polyval(melhor_p,x_fit);
+figure;
+plot(x,y,'ko','linewidth',2);
+hold on;
+plot(x_fit,y_fit,'b-','linewidth',2);
+plot(x_fit,polyval(quadratic,x_fit),'g--','linewidth',1.5);
+grid on;
+title('Polynomial fits and observations');
+xlabel('x');
+ylabel('y');
+hold off;
+<<
+
+# Quadratic reference model
+>>
+quadratic % Degree-two least-squares coefficients
+polyout(quadratic,"x");
+quadratic_error = norm(y-polyval(quadratic,x)) % Quadratic residual norm
+<<
+
+@newpage
+# Derivatives, integration and roots
+Roots may be complex or outside the observed interval. They describe the polynomial, not additional observations.
+>>
+derivative = polyder(melhor_p) % Derivative coefficients
+antiderivative = polyint(melhor_p);
+area = polyval(antiderivative,5)-polyval(antiderivative,0) % Integral of the fitted model from 0 to 5
+polynomial_roots = roots(melhor_p) % All real and complex roots
+root_residual = norm(polyval(melhor_p,polynomial_roots)) % Numerical root residual
+complex_roots = roots([1 0 1]) % Roots of x^2 + 1
+reconstructed = poly(complex_roots) % Reconstruct x^2 + 1
+<<
+
+# Polynomial multiplication and division
+>>
+product = conv([1 -1],[1 1]) % Product: x^2 - 1
+[quotient, remainder] = deconv(product,[1 -1]);
+quotient % Quotient coefficients
+remainder % Remainder coefficients
+<<

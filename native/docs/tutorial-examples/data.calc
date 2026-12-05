@@ -1,0 +1,4 @@
+>>
+span = 6 % m % Beam span
+load = 12 % kN/m % Uniform load
+<<

@@ -1,0 +1,29 @@
+---
+title: "Engineering calculation report"
+subtitle: "An editable cover in plain text"
+author: "Engineering team"
+date: "4 December 2026"
+project: "TrameMath tutorial"
+company: "Example engineering office"
+client: "Example client - report demonstration"
+revision: "A"
+language: en
+cover-image: "tramemath-logo.png"
+client-image: "beam.svg"
+---
+@cover
+@summary Project contents
+
+# Design inputs
+>> 
+span = 6 % m % Beam span
+load = 12 % kN/m % Uniform load
+<<
+
+# Results
+>>
+moment = load*span^2/8 % kN*m % Maximum bending moment
+<<
+
+@line
+This cover also adapts to Landscape. Choose Document to change its fields and language.

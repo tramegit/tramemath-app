@@ -1,0 +1,129 @@
+FPC ?= fpc
+LAZBUILD ?= lazbuild
+FPCRES ?= fpcres
+.PHONY: all cli gui test test-layout test-preview test-office test-fem demo docs deb clean
+all: cli gui
+cli:
+	mkdir -p build bin
+	$(FPC) -Fu./src -FU./build -FE./bin src/calccli.pas
+assets/tramemath.res: assets/tramemath.rc assets/tramemath.ico
+	$(FPCRES) -I assets -of res assets/tramemath.rc -o assets/tramemath.res
+gui: assets/tramemath.res
+	$(LAZBUILD) --ws=gtk2 tramemath.lpi
+test:
+	mkdir -p build bin
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testcore.pas
+	cd .. && native/bin/testcore
+	$(FPC) -B -Cr -Co -Ci -gl -Fu./src -FU./build -FE./bin tests/testmod.pas
+	./bin/testmod
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testprogram.pas
+	./bin/testprogram
+	$(FPC) -B -Cr -Co -Ci -gl -Fu./src -FU./build -FE./bin tests/testcallbacks.pas
+	cd .. && native/bin/testcallbacks
+	$(FPC) -B -Cr -Co -Ci -gl -Fu./src -FU./build -FE./bin tests/testfill.pas
+	./bin/testfill
+	$(FPC) -B -Cr -Co -Ci -gl -Fu./src -FU./build -FE./bin tests/testpolynomials.pas
+	cd .. && native/bin/testpolynomials
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testmetadata.pas
+	./bin/testmetadata
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testcover.pas
+	./bin/testcover
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testpresentation.pas
+	./bin/testpresentation
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testunitprogram.pas
+	./bin/testunitprogram
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testminmax.pas
+	./bin/testminmax
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testimagesyntax.pas
+	./bin/testimagesyntax
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testsummean.pas
+	./bin/testsummean
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testarrays.pas
+	./bin/testarrays
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testslicing.pas
+	./bin/testslicing
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testlogical.pas
+	./bin/testlogical
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testplotsettings.pas
+	./bin/testplotsettings
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testworkspacefiles.pas
+	./bin/testworkspacefiles
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testsaveas.pas
+	./bin/testsaveas
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testsaveasconflicts.pas
+	./bin/testsaveasconflicts
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testsmath.pas
+	./bin/testsmath
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testformatting.pas
+	./bin/testformatting
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testunits.pas
+	./bin/testunits
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testtextflow.pas
+	./bin/testtextflow
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testlayoutfeatures.pas
+	./bin/testlayoutfeatures
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testtablelibrary.pas
+	./bin/testtablelibrary
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testhidden.pas
+	./bin/testhidden
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testregions.pas
+	./bin/testregions
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testfunctionlibrary.pas
+	./bin/testfunctionlibrary
+	$(FPC) -B -gl -Fu./src -FU./build -FE./bin tests/testsmathassets.pas
+	./bin/testsmathassets
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testdocumentoptions.pas
+	./bin/testdocumentoptions
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testblocksize.pas
+	./bin/testblocksize
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testresourceseeding.pas
+	./bin/testresourceseeding
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testoptionstyles.pas
+	TRAMEMATH_USER_STYLES=/tmp/tramemath-styles-unit-test ./bin/testoptionstyles
+	$(MAKE) test-fem
+demo: cli
+	mkdir -p examples/.calc-build/demo
+	bin/calccli docs/tutorial-examples/12-beam-study.calc examples/.calc-build/demo/document.typ
+	bin/typst compile --root . examples/.calc-build/demo/document.typ examples/.calc-build/demo/document.pdf
+
+docs:
+	bin/typst compile --root . docs/tutorial.typ docs/TrameMath-Tutorial.pdf
+deb: all docs
+	../packaging/build-deb.sh
+clean:
+	./scripts/clean-generated.sh
+
+test-layout: cli
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testpdfgeometry.pas
+	./bin/testpdfgeometry
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testappearance.pas
+	./bin/testappearance
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testvectorlayout.pas
+	./bin/testvectorlayout
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testvectorpagination.pas
+	./bin/testvectorpagination
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testvectorheaders.pas
+	./bin/testvectorheaders
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testmatrixpagination.pas
+	./bin/testmatrixpagination
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testmatrixheaders.pas
+	./bin/testmatrixheaders
+
+# Run interface tests with an isolated TRAMEMATH_STATE_FILE and workspace.
+test-preview:
+	mkdir -p build bin
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testpreviewsettings.pas
+	TRAMEMATH_STATE_FILE=/tmp/tramemath-preview-settings-test/state.ini TRAMEMATH_USER_STYLES=/tmp/tramemath-preview-settings-test/styles ./bin/testpreviewsettings
+	$(LAZBUILD) --ws=gtk2 tests/testpreviewbackend.lpi
+	./bin/testpreviewbackend
+
+# Office container inspection is a developer test, not an application dependency.
+test-office: cli
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testofficeexport.pas
+	./bin/testofficeexport
+	python3 tests/checkofficestructure.py /tmp/tramemath-office-regression
+
+test-fem: cli
+	mkdir -p build/fem
+	$(FPC) -B -Cr -Co -Ci -gl -Fu./src -FU./build/fem -FE./bin tests/testfem.pas
+	cd .. && native/bin/testfem

@@ -1,0 +1,16 @@
+>>
+% Simpson's Rule - Numerical Integration Method
+function simp = simpson(f, a, b, n)
+    h = (b-a)/n
+    integration = f(a) + f(b)
+    for i = 1:(n-1)
+       if ( mod(i,2) == 0 ) %Euclidean division
+       	integration = integration + 2 * f(a + i*h)
+       else
+        integration +=  4 * f(a + i*h)
+       endif
+    end
+    simp = integration * h/3
+   % printf("\n %d",simp)
+end
+<<

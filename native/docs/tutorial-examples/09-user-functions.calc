@@ -1,0 +1,25 @@
+>>
+function result = rectangle_area(base,height)
+  result = base*height;
+endfunction
+
+function result = clamp_positive(value)
+  if value < 0
+    result = 0;
+    return
+  endif
+  result = value;
+endfunction
+
+area = rectangle_area(2m,3m) % m^2 % Arguments carry units
+clamped = clamp_positive(-5kN) % kN % Neutral zero
+factor = 2;
+f_1 = @(x) factor*sin(x) + 0.1*x^2 % Anonymous expression
+factor = 10;
+value = f_1(1) % Captured factor remains two
+samples = f_1(linspace(0,2,5))
+force_function = @(x) x*2 % kN % Unit-bearing output
+computed = force_function(3) % kN % Result with units
+filter = @(data) data(data>0) % Whole-array selection
+positive = filter([-2 0 3]*kN) % kN % Filter result
+<<

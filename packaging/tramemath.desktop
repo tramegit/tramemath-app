@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=TrameMath
+Comment=Offline engineering worksheets with PDF, DOCX and ODT export
+Exec=tramemath %f
+Icon=tramemath
+Terminal=false
+Categories=Science;Math;Engineering;
+MimeType=application/x-tramemath;
+StartupNotify=true
