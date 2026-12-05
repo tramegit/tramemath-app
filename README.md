@@ -1,6 +1,6 @@
 # TrameMath
 
-Native offline calculation worksheets built with Free Pascal/Lazarus and Typst.
+Native offline calculation worksheets built with Free Pascal/Lazarus, Typst and Pandoc.
 
 Developed by **Paulo C. Ormonde**, TRAMETOOLS Engenharia e Tecnologia, for
 engineering calculation reports, procedure documentation, research and teaching.
