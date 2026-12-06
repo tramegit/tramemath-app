@@ -1,3 +1,15 @@
+---
+title: "Conditions and loops"
+---
+
+**Goal:** Use if/elseif/else, for and while in calculation blocks.
+
+**Do this:** Change a limit and follow the alternative branch; keep loop counters dimensionless.
+
+**Starting result / behaviour:** Statements execute in order, and semicolons suppress report output.
+
+@line
+
 # Conditions and loops
 >>
 force = 20 % kN % Applied force

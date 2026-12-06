@@ -1,0 +1,35 @@
+---
+title: "Tables, captions and parallel content"
+---
+
+**Goal:** Build tables, resize columns and place calculations side by side.
+
+**Do this:** Place the cursor near the table; choose Table; resize a column; save or update a template.
+
+**Starting result / behaviour:** Column widths and fixed rows/columns are stored in the .calc source.
+
+@line
+
+# Editable Markdown table
+| Quantity | Value | Notes |
+| :--- | ---: | :--- |
+| Span | 6 m | Simply supported |
+| Line load | 12 kN/m | Service load |
+| Moment | >> 12kN/m*(6m)^2/8 % kN*m % << | Calculated in the table |
+: Design input summary
+{fixed-rows=1 fixed-cols=1 widths=180,140,300}
+
+Place the cursor near the table and choose Table to edit cells, resize columns or save a reusable template.
+
+# Parallel calculations
+>>
+span = 6 % m % Span |
+load = 12 % kN/m % Uniform load
+moment = load*span^2/8 % kN*m % Maximum moment |
+reaction = load*span/2 % kN % End reaction
+<<
+
+# Parallel images with captions
+![First beam](beam.svg){width=100%} | ![Second beam](beam.svg){width=100%}
+
+The image captions belong to their images. Use Image Size to edit a proportional width.

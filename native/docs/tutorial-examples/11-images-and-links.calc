@@ -1,3 +1,15 @@
+---
+title: "Illustrations and links"
+---
+
+**Goal:** Place proportional images and clickable references in a report.
+
+**Do this:** Use Paste Image, accept or rename its filename, then use Image Size.
+
+**Starting result / behaviour:** The image is stored beside the worksheet; its caption and aspect ratio are preserved.
+
+@line
+
 # Images and references
 A diagram with a proportional width:
 

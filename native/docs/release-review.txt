@@ -1,72 +1,32 @@
-TrameMath 0.6.1 - editable Office export and updated offline documentation
-4 December 2026
+TRAME Math 0.7.0 - example-led documentation and current desktop workflow
+6 December 2026
 
-- Bundled official static Pandoc 3.14 for Linux amd64, GPL licence, upstream
-  copyright and version/source/checksum notice.
-- Export menu offers PDF, Word (DOCX) and OpenDocument (ODT).
-- Office export evaluates the editor snapshot in a background worker and leaves
-  the .calc unchanged. Includes and calculations share the existing engine.
-- Equations use native editable OMML/MathML, with units, descriptions and optional
-  numerical substitution. Tables and images are embedded in the document.
-- Updated the 36-page English tutorial, including export steps, native equation
-  editing, layout differences, preview quality, persistent state and style images.
-- Added editable lesson 26 in both tutorial resource trees, with engineering
-  units, hidden inputs, fractions, a matrix, inline results, table, SVG and plot.
-- Debian package includes Pandoc, the Lua structural filter, notices, tutorial,
-  examples and resources. Application/package version advanced to 0.6.1.
-- Office regression checks cover native math, units, table widths/header rows,
-  image embedding, running matter, cached contents and safe failure handling.
+- Rewritten illustrated tutorial with 34 guided, executable .calc lessons.
+- Added Plot Editor/data, numerical-method, polynomial, FEM, portability,
+  diagnostics, presentation-style landscape PDF and review/share lessons.
+- Current screenshots cover the workspace, Options tabs, Table Editor,
+  Worksheet Data, Plot Editor and About.
+- Plot Editor supports 19 2D commands, native preview, data creation/editing,
+  parameters, RGB pickers and dropdowns. Inactive controls are disabled and
+  their stale values are omitted from commands.
+- Anonymous functions, their aliases and captured values survive preview context
+  copying; polar, function and parametric curves use the worksheet context.
+- Corrected scatter format/size handling, positional histogram/contour counts,
+  default opacity and growth of figure/hold commands on repeated Apply.
+- Hardened invalid-input paths, metadata, sliders, preview loading and failed
+  Apply handling; corrected plot-name variables such as area.
+- Long numerical substitutions wrap at normal font size; fractions stay stacked
+  where they fit, with explicit grouped division for oversized fractions.
+- About includes project, GitHub, author and LinkedIn links and current credits.
+- Static open-source project site rebuilt in tm/, with local screenshots,
+  interactive source examples, learning route and viewable presentation pages.
+- Package includes the current program, Typst/Pandoc, tutorial, examples and
+  editable resources. Existing user worksheets are preserved during upgrades.
 
-Office documents are report snapshots, not live calculation workbooks.
-Pagination and fonts depend on Word/Writer; very long mathematical arrays may
-need manual layout changes. The PDF retains the Typst report layout.
+Project page: https://trametools/tm
+Source: https://github.com/TrameGit/tramemath-app
+Author: https://www.linkedin.com/in/paulo-ormonde-75354836/
 
-Previous release review (historical):
-
-TrameMath 0.6.0: Options now includes Document as its first tab; editable presentation style CRUD; non-destructive front-matter folding. Prior review follows.
-
-TrameMath 0.5.0 - release review
-4 December 2026
-
-Completed in this release
-- Added persistent document Options for margins, running text, logos, rules
-  and independent font styles. The settings remain readable in .calc files.
-- Verified the Options dialog Apply/Cancel, validation, reopen, Undo/Redo,
-  caret preservation and minimum-window layout; the toolbar has 14 commands.
-- Batched preview insertion reduced repeated layout passes from 441 to 1 in
-  a 150-page insertion benchmark. This measures layout batching, not total
-  calculation or PDF-rendering time.
-- Added proportional per-block mathematical sizing, including hidden blocks.
-- Updated the complete offline tutorial and supplied 25 editable lessons plus
-  shared data/assets in examples/tutorial and docs/tutorial-examples.
-- Corrected obsolete documentation about tables, hidden calculations,
-  array pagination, reusable libraries, Save as and supported SMath assets.
-- Corrected the complete-report lesson so its table reads calculated values
-  instead of showing static numbers after an input changes.
-- Corrected a case-sensitive delta/Delta typo in the existing symbols/plot
-  example. All 25 non-tutorial calculation examples then passed CLI checks;
-  the authored engineering worksheets were preserved.
-- Packaging now preserves recursive examples, user function categories and
-  table templates. Hidden render caches and compiler/editor temporary files
-  are excluded. Existing authored engineering examples are retained.
-- Tutorial examples were checked with numerical substitution enabled and
-  compiled to PDFs. The tutorial pages were rendered and inspected.
-
-Practical suggestions for a subsequent release
-1. Font portability: add a small font preview and distinguish unavailable
-   families before rendering, while keeping an explicit mathematical fallback.
-2. Updated examples: consider a versioned tutorial-copy policy so an upgrade
-   exposes corrected lessons without replacing users' edited worksheets.
-3. Large documents: dependency-aware incremental recalculation could further
-   reduce full document renders. It must preserve reading order, include
-   changes, unit context, function captures and substitution snapshots.
-4. Accessibility: continue testing high-DPI scaling, keyboard-only use and
-   native theme contrast on the supported Linux desktop environments.
-5. Help navigation: add context-sensitive links from Options, Table and Plot
-   Settings to the corresponding tutorial chapter.
-6. Compatibility: consider an explicit .calc format-version field before future
-   syntax changes. Continue preserving unknown front-matter fields and
-   reporting unsupported imports rather than dropping their contents.
-
-The remaining suggestions above are follow-up work, not claims of features
-already implemented in 0.5.0. View zoom remains separate from PDF typography.
+The application is a practical MATLAB/Octave-style subset, not a complete runtime.
+PDF retains the Typst layout; DOCX/ODT equations are editable report snapshots.
+3D plots, tablet sketches and parametric drawings are future directions.

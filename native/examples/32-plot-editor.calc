@@ -1,0 +1,206 @@
+---
+title: "Plot Editor — 2D gallery"
+language: en
+---
+>> hidden
+x=[0 1 2 3];
+y=[1 4 2 5];
+Y=[1 2;4 3;2 4;5 6];
+Z=[1 2 3;4 6 5;7 8 9];
+samples=[1 1.2 1.5 1.7 2 2 2.1 2.2 2.4 2.9 3 3.3 3.4 3.7 4];
+f=@(t) sin(t)+0.1*t^2;
+fx=@(t) cos(t);
+fy=@(t) sin(t);
+radius=@(t) 1+0.4*cos(3*t);
+x_m=[0 1 2 3] % m % Positions;
+force=[2 5 3 6] % kN % Forces;
+<<
+# Lines and scatter
+>>
+figure;
+figure;
+hold on;
+figure;
+hold on;
+figure;
+hold on;
+figure;
+hold on;
+plot(x, y, "color", "blue", "linewidth", 2, "linestyle", "-", "marker", "o", "markersize", 6, "facealpha", 0.3, "displayname", "Measurements", "facecolor", "blue", "markerfacecolor", "white");
+plot([0 1 2 3], [0 3 4 4], "color", "red", "linewidth", 1.5, "linestyle", "-", "marker", "none", "markersize", 6, "facealpha", 0.3, "displayname", "", "facecolor", "blue", "markerfacecolor", "white");
+fill([0 1 2 3], [0 3 4 4], "blue", "color", "blue", "linewidth", 1.5, "linestyle", "none", "marker", "none", "markersize", 6, "facealpha", 0.3, "displayname", "", "markerfacecolor", "white");
+grid on;
+title("Lines and markers");
+xlabel("");
+ylabel("");
+axis("normal");
+legend("location", "northwest");
+colorbar off;
+plotsize(170, 80);
+hold off;
+<<
+>>
+figure;
+scatter(x,y,60,"red");
+grid on;
+title("Scatter");
+plotsize(170, 80);
+<<
+
+@newpage
+# Discrete data
+>>
+figure;
+stem(x,y);
+grid on;
+title("Stems");
+plotsize(170, 80);
+<<
+>>
+figure;
+stairs(x,y);
+grid on;
+title("Stairs");
+plotsize(170, 80);
+<<
+
+@newpage
+# Vertical bars
+>>
+figure;
+bar(x,Y,"grouped");
+grid on;
+title("Grouped columns");
+plotsize(170, 80);
+<<
+>>
+figure;
+bar(x,Y,"stacked");
+grid on;
+title("Stacked columns");
+plotsize(170, 80);
+<<
+
+@newpage
+# Horizontal bars and areas
+>>
+figure;
+barh(x,Y,"stacked");
+grid on;
+title("Horizontal stacked bars");
+plotsize(170, 80);
+<<
+>>
+figure;
+area(x,Y,"facealpha",0.65);
+grid on;
+title("Stacked areas");
+plotsize(170, 80);
+<<
+
+@newpage
+# Filled polygon and histogram
+>>
+figure;
+fill([0 1 2 0],[0 2 0 0],"green","facealpha",0.3);
+grid on;
+title("Filled polygon");
+plotsize(170, 80);
+<<
+>>
+figure;
+hist(samples,8);
+grid on;
+title("Histogram");
+plotsize(170, 80);
+<<
+
+@newpage
+# Uncertainty and logarithmic axes
+>>
+figure;
+errorbar(x,y,[0.2 0.3 0.1 0.2]);
+grid on;
+title("Vertical error bars");
+plotsize(170, 80);
+<<
+>>
+figure;
+semilogx([1 10 100],[1 2 3]);
+grid on;
+title("Logarithmic X axis");
+plotsize(170, 80);
+<<
+
+@newpage
+# Logarithmic axes
+>>
+figure;
+semilogy([1 2 3],[1 10 100]);
+grid on;
+title("Logarithmic Y axis");
+plotsize(170, 80);
+<<
+>>
+figure;
+loglog([1 10 100],[1 100 1000]);
+grid on;
+title("Both axes logarithmic");
+plotsize(170, 80);
+<<
+
+@newpage
+# Functions and parameters
+>>
+figure;
+fplot(f,[-2 4],"color","red","samples",101);
+grid on;
+title("Adaptive function samples");
+plotsize(170, 80);
+<<
+>>
+figure;
+tmparametric(fx,fy,[0 2*pi]);
+axis("equal");
+grid on;
+title("Parametric circle");
+plotsize(170, 80);
+<<
+
+@newpage
+# Polar and physical units
+>>
+figure;
+polar(radius,[0 2*pi]);
+grid on;
+title("Polar curve");
+plotsize(170, 80);
+<<
+>>
+figure;
+plot(x_m,force,"-s");
+xunit("cm");
+yunit("kN");
+grid on;
+title("Physical units");
+plotsize(170, 80);
+<<
+
+@newpage
+# Matrix fields
+>>
+figure;
+imagesc(Z);
+grid on;
+title("Matrix heatmap");
+plotsize(170, 80);
+<<
+>>
+figure;
+contour(Z,"levels",6);
+grid on;
+title("Matrix contours");
+plotsize(170, 80);
+<<
+
+

@@ -1,0 +1,74 @@
+---
+title: "Beam serviceability report"
+subtitle: "A complete offline worksheet"
+author: "Engineering team"
+project: "Tutorial example"
+revision: "A"
+client: "Example client"
+language: en
+cover-image: "tramemath-logo.png"
+header-line-1: "EXAMPLE ENGINEERING"
+header-line-2: "Beam serviceability"
+header-line-3: "Revision A"
+header-image: "tramemath-logo.png"
+header-image-position: right
+header-image-width: 14
+header-rule: true
+footer-line-1: "Engineering worksheet - tutorial example"
+footer-line-2: "Inputs and assumptions require independent review"
+footer-rule: true
+decimals: 3
+---
+
+
+
+@cover
+
+**Goal:** Combine a cover, shared inputs, checks, tables and a plot.
+
+**Do this:** Edit the neighbouring report-data worksheet, save, render and export the main report.
+
+**Starting result / behaviour:** One set of source values drives the complete report and diagram.
+
+@line
+
+@summary Report contents
+>> include "24-report-data.calc" <<
+
+# Model
+![Simply supported beam under a uniform load](beam.svg){width=85%}
+The source is editable plain text. Background inputs execute in the included hidden block.
+
+# Checks
+>> size 14
+moment = load*span^2/8 % kN*m % Maximum bending moment
+deflection = 5*load*span^4/(384*elasticity*inertia) % mm % Maximum displacement
+limit = span/250 % mm % Service limit
+if deflection < limit
+  disp("Serviceability check: OK")
+else
+  disp("Serviceability check: NOT OK")
+endif
+<<
+
+# Summary table
+| Check | Result | Criterion |
+| :--- | ---: | :--- |
+| Moment | >> moment % kN*m % << | Applied loading |
+| Deflection | >> deflection % mm % << | Limit: >> limit % mm % << |
+: Results for the original tutorial inputs
+{fixed-rows=1 fixed-cols=1 widths=220,170,240}
+
+# Moment diagram
+>>
+position = linspace(0m,span,61);
+bending = load.*position.*(span-position)/2;
+plot(position,bending,"b-","linewidth",2);
+grid on;
+title("Bending moment");
+xlabel("Position [m]");
+ylabel("Moment [N*m]");
+<<
+
+@line
+Use Save as to copy this report and its local assets into a new folder. Included calculations are copied as well.

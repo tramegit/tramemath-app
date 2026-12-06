@@ -4,6 +4,15 @@ subtitle: "Export this worksheet to DOCX and ODT"
 language: en
 decimals: 3
 ---
+
+**Goal:** Export a typeset PDF or a report with editable equations.
+
+**Do this:** Choose Export > PDF, Word (DOCX) or OpenDocument (ODT); inspect equations in Word/Writer.
+
+**Starting result / behaviour:** PDF retains the Typst layout. DOCX/ODT equations are editable snapshots, not live .calc calculations.
+
+@line
+
 @summary
 # Model and results
 ![Simply supported beam](beam.svg){width=60%}

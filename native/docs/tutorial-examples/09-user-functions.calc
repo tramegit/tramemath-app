@@ -1,3 +1,15 @@
+---
+title: "Named and anonymous functions"
+---
+
+**Goal:** Pass quantities to functions and inspect captured values.
+
+**Do this:** Change factor after defining f_1 and compare it with redefining the function.
+
+**Starting result / behaviour:** Anonymous functions retain their captured context; named functions accept unit-bearing arguments.
+
+@line
+
 >>
 function result = rectangle_area(base,height)
   result = base*height;

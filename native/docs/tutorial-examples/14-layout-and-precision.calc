@@ -4,6 +4,14 @@ subtitle: Display rounding does not change calculation values
 decimals: 4
 ---
 
+**Goal:** Configure displayed decimals and control report spacing.
+
+**Do this:** Choose result decimals; compare @line, @newline, empty lines and @newpage.
+
+**Starting result / behaviour:** Precision changes display, not arithmetic. @newpage forces a new page.
+
+@line
+
 # First page
 >>
 third = 1/3 % Displayed with four decimal places

@@ -1,3 +1,15 @@
+---
+title: "Physical units and symbols"
+---
+
+**Goal:** Calculate with dimensions and render subscripts and Greek names.
+
+**Do this:** Compare a unit literal such as 100cm with a two-separator unit annotation.
+
+**Starting result / behaviour:** Compatible units convert; incompatible dimensions produce a visible diagnostic.
+
+@line
+
 # Units, descriptions and mathematical notation
 >>
 a = 200 % Bags of flour

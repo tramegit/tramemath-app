@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VERSION=0.6.1-1
+VERSION=0.7.0-1
 ARCH=$(dpkg --print-architecture)
 [ "$ARCH" = amd64 ] || { echo 'This release targets amd64.' >&2; exit 1; }
 STAGE="$ROOT/native/build/debian-package"
@@ -59,6 +59,7 @@ DEPS=$(cd "$DEPSDIR" && dpkg-shlibdeps -O -e"$STAGE/usr/lib/tramemath/bin/tramem
 SIZE=$(du -sk "$STAGE/usr" | cut -f1)
 cat > "$STAGE/DEBIAN/control" <<CONTROL
 Package: tramemath
+Homepage: https://trametools/tm
 Version: $VERSION
 Section: science
 Priority: optional

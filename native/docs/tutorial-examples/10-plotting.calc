@@ -1,3 +1,15 @@
+---
+title: "A first 2D plot"
+---
+
+**Goal:** Plot a function and overlay a reference line.
+
+**Do this:** Place the cursor on a plot and choose Plot Editor; change the title and Apply.
+
+**Starting result / behaviour:** The preview changes first; Apply updates the .calc source as one undoable action.
+
+@line
+
 # Plot a function
 >>
 f_1 = @(x) sin(x) + 0.1*x^2 % Smooth curve

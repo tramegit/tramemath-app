@@ -1,3 +1,15 @@
+---
+title: "Array arithmetic"
+---
+
+**Goal:** Create vectors with spaces and matrices with semicolon-separated rows.
+
+**Do this:** Compare matrix multiplication with element-wise multiplication; edit an input cell.
+
+**Starting result / behaviour:** The report shows the calculation and resulting array with its dimensions.
+
+@line
+
 # Vectors and matrix arithmetic
 >>
 loads = [10 20 30] % kN % Row vector

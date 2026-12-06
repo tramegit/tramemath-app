@@ -1,0 +1,31 @@
+---
+title: "Long matrices across pages"
+---
+
+**Goal:** Read matrices across page and column bands.
+
+**Do this:** Inspect the continuation headers and compare columns between pages.
+
+**Starting result / behaviour:** The matrix name, units and column identifiers are repeated; normal font size is retained.
+
+@line
+
+>> hidden
+x = 10001:10160;
+LoadMatrix = [x;x+1000;x+2000;x+3000]' % kN % A 160 by 4 matrix
+<<
+
+# Full matrix
+>>
+ResultMatrix = LoadMatrix % kN % Rows continue on the following pages
+<<
+
+The name, units and column identification repeat on continuation pages. Columns remain aligned. Wider matrices are divided into labelled column bands.
+
+# Wide matrix
+>> hidden
+WideMatrix = LoadMatrix';
+<<
+>>
+TransposedMatrix = WideMatrix % kN % Column bands preserve every cell
+<<

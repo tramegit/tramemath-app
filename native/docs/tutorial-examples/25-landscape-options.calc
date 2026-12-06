@@ -16,6 +16,15 @@ footer-line-1: "First footer line"
 footer-line-2: "Second footer line"
 footer-rule: true
 ---
+
+**Goal:** Use landscape orientation and a centered header image.
+
+**Do this:** Compare Portrait and Landscape after Fit Page; adjust the header image height in Options.
+
+**Starting result / behaviour:** Page orientation belongs to the document; preview zoom only changes the screen view.
+
+@line
+
 # A wider page
 The Options dialog supports left, center and right logo positions. For a right logo, the text is on its left.
 >> size 16

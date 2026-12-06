@@ -11,7 +11,7 @@ type
    Args:TStringList; Body:TStringList; OutputName:string; Captured:TCalcEngine;
    constructor Create; destructor Destroy; override;
  end;
- TExecutionBudget=class Steps,Depth:Integer end;
+ TExecutionBudget=class Steps,Depth:Integer; Cancel:TThread end;
  TCalcProgram=class
  private
    Engine:TCalcEngine; Functions,LibrarySources:TStringList; Budget:TExecutionBudget;
@@ -29,6 +29,8 @@ type
    procedure Run(Lines:TStrings; First,Last:Integer; Output:TStrings);
  public
    OutputHints:TStringList;
+   procedure SetCancellation(Cancel:TThread);
+   procedure ListFunctions(List:TStrings);
    constructor Create(AEngine:TCalcEngine; LoadLibrary:Boolean=True);
    destructor Destroy; override;
    procedure SetLibraryDeclarations(Declarations:TStrings);
@@ -38,6 +40,11 @@ type
  end;
 implementation
 uses FunctionLibrary,ProgramLines,CalcConsole,CalcSyntax;
+procedure TCalcProgram.SetCancellation(Cancel:TThread);
+begin Budget.Cancel:=Cancel end;
+procedure TCalcProgram.ListFunctions(List:TStrings);
+var I:Integer; F:TProgramFunction;
+begin for I:=0 to Functions.Count-1 do begin F:=TProgramFunction(Functions.Objects[I]); List.Add(Functions[I]+'('+F.Args.CommaText+')') end end;
 constructor TProgramFunction.Create;
 begin Args:=TStringList.Create; Args.CaseSensitive:=True; Body:=TStringList.Create end;
 destructor TProgramFunction.Destroy;
@@ -67,7 +74,7 @@ begin
  finally LibraryRegistration:=WasRegistering; Prepared.Free; Ignored.Free; Lines.Free end;
 end;
 procedure TCalcProgram.Step;
-begin Inc(Budget.Steps); if Budget.Steps>MaxExecutionSteps then raise Exception.Create('Execution limit of '+IntToStr(MaxExecutionSteps)+' steps exceeded') end;
+begin if (Budget.Cancel<>nil) and Budget.Cancel.CheckTerminated then raise EAbort.Create('Plot evaluation cancelled'); Inc(Budget.Steps); if Budget.Steps>MaxExecutionSteps then raise Exception.Create('Execution limit of '+IntToStr(MaxExecutionSteps)+' steps exceeded') end;
 procedure TCalcProgram.KeepFunction(const Name:string; F:TProgramFunction);
 var I:Integer;
 begin
@@ -201,20 +208,6 @@ begin
  Inc(I); Continue;
  end;
  PlotSource:=S;
- if W='plot' then begin
- OpenPos:=Pos('(',S); if (OpenPos=0) or not EndsStr(')',S) then raise Exception.Create('Use plot(x, y)');
- PlotArgs:=SplitArguments(Copy(S,OpenPos+1,Length(S)-OpenPos-1));
- try
- if PlotArgs.Count>0 then EnsureLibraryFunction(PlotArgs[0]);
- Sample:=Scalar(0); if PlotArgs.Count>0 then Sample:=ReferenceFunction(PlotArgs[0]);
- if Sample.FunctionRef<>nil then begin
- Header:='-10'; Answer:='10'; OptionsStart:=1;
- if (PlotArgs.Count>1) and (PlotArgs[1]<>'') and not (PlotArgs[1][1] in ['"',chr(39)]) then begin
- OptionsStart:=2; Sample:=Engine.Eval(PlotArgs[1]); if not Sample.IsVector or (Length(Sample.Items)<>2) then raise Exception.Create('Function plot interval requires two endpoints'); Header:=Num(Sample.Items[0].V); Answer:=Num(Sample.Items[1].V); if DimText(Sample)<>'' then begin Header+='*('+DimText(Sample)+')'; Answer+='*('+DimText(Sample)+')' end end;
- Declaration:='linspace('+Header+','+Answer+',201)'; PlotSource:='plot('+Declaration+','+PlotArgs[0]+'('+Declaration+')'; for K:=OptionsStart to PlotArgs.Count-1 do PlotSource+=','+PlotArgs[K]; PlotSource+=')';
- end;
- finally PlotArgs.Free end;
- end;
  if Plot.Command(PlotSource,Engine) then begin
  FlushText(Output);
  if Plot.NewFigure and not Plot.HasCurves then PlotIndex:=-1;
@@ -370,7 +363,7 @@ end;
 function TCalcProgram.Execute(Lines:TStrings):TStringList;
 var Prepared:TStringList;
 begin
- Budget.Steps:=0; Flow:=0; Plot.Free; Plot:=TCalcPlot.Create; PlotIndex:=-1; Result:=TStringList.Create;
+ Budget.Steps:=0; Flow:=0; Plot.Free; Plot:=TCalcPlot.Create; Plot.Cancel:=Budget.Cancel; PlotIndex:=-1; Result:=TStringList.Create;
  OutputHints.Clear; ActiveOutput:=Result; PendingText:=''; Prepared:=nil;
  try
  try Prepared:=PrepareProgramLines(Lines); RegisterDeclarations(Prepared); Run(Prepared,0,Prepared.Count-1,Result); FlushText(Result) except Result.Free; raise end;

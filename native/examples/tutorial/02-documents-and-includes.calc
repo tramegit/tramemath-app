@@ -1,0 +1,41 @@
+---
+title: Documents and shared inputs
+subtitle: Markdown, metadata and includes
+author: TrameMath user
+---
+
+**Goal:** Build a numbered report and reuse a neighbouring worksheet.
+
+**Do this:** Open data.calc beside this file, change an input, save it, then render this file.
+
+**Starting result / behaviour:** Included text appears where it is included; its variables are available afterwards.
+
+@line
+
+@summary
+
+# Shared data
+>> include "data.calc" <<
+
+## Document content
+This paragraph has **bold**, *italic* and `inline code`.
+
+- First item
+- Second item
+
+1. First step
+2. Second step
+
+[Reference link](https://example.org)
+
+![Simply supported beam](beam.svg){width=65%}
+
+### Calculation
+>>
+M_max = load*span^2/8 % kN*m % Maximum bending moment
+<<
+
+#### Level four
+##### Level five
+###### Level six
+All six heading levels are accepted and numbered.

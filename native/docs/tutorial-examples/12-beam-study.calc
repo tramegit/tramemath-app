@@ -4,6 +4,14 @@ subtitle: Calculation, decision and moment diagram
 author: TrameMath tutorial
 ---
 
+**Goal:** Connect assumptions, units, checks and a diagram in one worksheet.
+
+**Do this:** Change the span or load and inspect the moment, deflection and plotted curve.
+
+**Starting result / behaviour:** Each displayed result comes from the same source inputs.
+
+@line
+
 @summary
 
 # Inputs

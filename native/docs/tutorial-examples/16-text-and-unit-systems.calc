@@ -3,6 +3,14 @@ title: Text flow and engineering units
 decimals: 4
 ---
 
+**Goal:** Keep inline mathematics in prose and convert between unit systems.
+
+**Do this:** Compare in, ft, kip and psi with metric, kgf and tf quantities.
+
+**Starting result / behaviour:** Source line breaks are retained; inline mathematics stays with the surrounding sentence.
+
+@line
+
 # Inline mathematics and source lines
 Before >> 2m*2m % m^2 % << after.
 First source line.

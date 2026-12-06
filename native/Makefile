@@ -1,7 +1,7 @@
 FPC ?= fpc
 LAZBUILD ?= lazbuild
 FPCRES ?= fpcres
-.PHONY: all cli gui test test-layout test-preview test-office test-fem demo docs deb clean
+.PHONY: all cli gui test test-layout test-preview test-office test-fem test-startup-fold test-plot-editor test-examples demo docs deb clean
 all: cli gui
 cli:
 	mkdir -p build bin
@@ -117,6 +117,15 @@ test-preview:
 	$(LAZBUILD) --ws=gtk2 tests/testpreviewbackend.lpi
 	./bin/testpreviewbackend
 
+# Requires a graphical display; all state and documents are isolated in /tmp.
+test-startup-fold:
+	$(LAZBUILD) --ws=gtk2 tests/teststartupfoldgui.lpi
+	@set -e; FOLD_TEST_ROOT=$$(mktemp -d /tmp/tramemath-fold-test.XXXXXX); \
+	for OPTION in hidden shown; do for CARET in 3 8; do \
+	TRAMEMATH_STATE_FILE="$$FOLD_TEST_ROOT/state.ini" TRAMEMATH_USER_STYLES="$$FOLD_TEST_ROOT/styles" \
+	./bin/teststartupfoldgui "$$FOLD_TEST_ROOT/workspace" "$$OPTION" "$$CARET"; \
+	done; done
+
 # Office container inspection is a developer test, not an application dependency.
 test-office: cli
 	$(FPC) -Fu./src -FU./build -FE./bin tests/testofficeexport.pas
@@ -127,3 +136,22 @@ test-fem: cli
 	mkdir -p build/fem
 	$(FPC) -B -Cr -Co -Ci -gl -Fu./src -FU./build/fem -FE./bin tests/testfem.pas
 	cd .. && native/bin/testfem
+
+# Renderer/model tests run without a display. The GUI test uses an isolated /tmp worksheet.
+test-plot-editor:
+	$(LAZBUILD) --ws=gtk2 tests/testploteditor.lpi
+	./bin/testploteditor
+	$(LAZBUILD) --ws=gtk2 tests/testploteditorgui.lpi
+	./bin/testploteditorgui
+	$(LAZBUILD) --ws=gtk2 tests/testplotdatagui.lpi
+	./bin/testplotdatagui
+	$(LAZBUILD) --ws=gtk2 tests/testplotsettingsgui.lpi
+	@set -e; PLOT_TEST_ROOT=$$(mktemp -d /tmp/tramemath-plot-main.XXXXXX); \
+	TRAMEMATH_STATE_FILE="$$PLOT_TEST_ROOT/state.ini" TRAMEMATH_USER_STYLES="$$PLOT_TEST_ROOT/styles" \
+	./bin/testplotsettingsgui "$$PLOT_TEST_ROOT/workspace"
+	$(LAZBUILD) --ws=gtk2 tests/testplotgallerygui.lpi
+	./bin/testplotgallerygui
+
+# Read-only calculation/PDF checks for every nested example, in both substitution modes.
+test-examples: cli
+	python3 tests/test-examples.py

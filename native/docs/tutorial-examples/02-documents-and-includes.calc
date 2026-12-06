@@ -4,6 +4,14 @@ subtitle: Markdown, metadata and includes
 author: TrameMath user
 ---
 
+**Goal:** Build a numbered report and reuse a neighbouring worksheet.
+
+**Do this:** Open data.calc beside this file, change an input, save it, then render this file.
+
+**Starting result / behaviour:** Included text appears where it is included; its variables are available afterwards.
+
+@line
+
 @summary
 
 # Shared data

@@ -18,3 +18,6 @@ dist/
 .agents/
 **/__pycache__/
 *.ini
+
+# Website installer artifacts (deploy from the locally prepared tm folder)
+tm/downloads/*.deb

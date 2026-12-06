@@ -1,0 +1,47 @@
+---
+title: "Conditions and loops"
+---
+
+**Goal:** Use if/elseif/else, for and while in calculation blocks.
+
+**Do this:** Change a limit and follow the alternative branch; keep loop counters dimensionless.
+
+**Starting result / behaviour:** Statements execute in order, and semicolons suppress report output.
+
+@line
+
+# Conditions and loops
+>>
+force = 20 % kN % Applied force
+if force > 15kN
+  disp("High load")
+elseif force == 15kN
+  disp("Threshold load")
+else
+  disp("Low load")
+endif
+
+total = 0;
+for index = 1:5
+  if index == 2
+    continue
+  endif
+  total = total + index;
+endfor
+disp(total)
+
+counter = 0;
+while counter < 10
+  counter = counter + 1;
+  if counter == 3
+    break
+  endif
+endwhile
+disp(counter)
+
+sample_count = 0;
+for position = 0m:50cm:2m
+  sample_count = sample_count + 1;
+endfor
+disp(sample_count)
+<<

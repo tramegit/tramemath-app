@@ -1,3 +1,15 @@
+---
+title: "Function reference by example"
+---
+
+**Goal:** Find and try the implemented scalar functions.
+
+**Do this:** Use the Functions tree to insert a signature, then supply arguments.
+
+**Starting result / behaviour:** Degree functions use names such as sind and atan2d; sin uses radians.
+
+@line
+
 # Radian functions and inverses
 >>
 sin_value = sin(pi/6)

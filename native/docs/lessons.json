@@ -1,0 +1,240 @@
+[
+  {
+    "file": "01-first-worksheet.calc",
+    "title": "Your first calculation",
+    "goal": "Define quantities, calculate an area and keep a result inside a sentence.",
+    "action": "Open this file; change length from 4 to 5; wait for the preview; Save.",
+    "expected": "The starting area is 12 m^2. After the change it is 15 m^2."
+  },
+  {
+    "file": "02-documents-and-includes.calc",
+    "title": "Shared data and document structure",
+    "goal": "Build a numbered report and reuse a neighbouring worksheet.",
+    "action": "Open data.calc beside this file, change an input, save it, then render this file.",
+    "expected": "Included text appears where it is included; its variables are available afterwards."
+  },
+  {
+    "file": "03-units-and-symbols.calc",
+    "title": "Physical units and symbols",
+    "goal": "Calculate with dimensions and render subscripts and Greek names.",
+    "action": "Compare a unit literal such as 100cm with a two-separator unit annotation.",
+    "expected": "Compatible units convert; incompatible dimensions produce a visible diagnostic."
+  },
+  {
+    "file": "04-functions-and-reductions.calc",
+    "title": "Functions, min, max, sum and mean",
+    "goal": "Use scalar functions and reduce vectors without losing their units.",
+    "action": "Change resistances and compare min, max, sum and mean.",
+    "expected": "For [100 80] kN, the minimum is 80 kN, total 180 kN and mean 90 kN."
+  },
+  {
+    "file": "05-vectors-and-matrices.calc",
+    "title": "Array arithmetic",
+    "goal": "Create vectors with spaces and matrices with semicolon-separated rows.",
+    "action": "Compare matrix multiplication with element-wise multiplication; edit an input cell.",
+    "expected": "The report shows the calculation and resulting array with its dimensions."
+  },
+  {
+    "file": "06-indexing-and-slicing.calc",
+    "title": "Indices and slices",
+    "goal": "Read and assign array elements using one-based indices.",
+    "action": "Try v(2:5), A(:,1), A(1,:) and an end-based slice.",
+    "expected": "Selections keep physical units; indexed assignment updates the selected elements."
+  },
+  {
+    "file": "07-logical-masks.calc",
+    "title": "Logical selection",
+    "goal": "Select values by a dimensional comparison.",
+    "action": "Change a threshold in v(v > 0) or A(A > 10kN).",
+    "expected": "Only matching elements are returned; incompatible threshold units are rejected."
+  },
+  {
+    "file": "08-programming.calc",
+    "title": "Conditions and loops",
+    "goal": "Use if/elseif/else, for and while in calculation blocks.",
+    "action": "Change a limit and follow the alternative branch; keep loop counters dimensionless.",
+    "expected": "Statements execute in order, and semicolons suppress report output."
+  },
+  {
+    "file": "09-user-functions.calc",
+    "title": "Named and anonymous functions",
+    "goal": "Pass quantities to functions and inspect captured values.",
+    "action": "Change factor after defining f_1 and compare it with redefining the function.",
+    "expected": "Anonymous functions retain their captured context; named functions accept unit-bearing arguments."
+  },
+  {
+    "file": "10-plotting.calc",
+    "title": "A first 2D plot",
+    "goal": "Plot a function and overlay a reference line.",
+    "action": "Place the cursor on a plot and choose Plot Editor; change the title and Apply.",
+    "expected": "The preview changes first; Apply updates the .calc source as one undoable action."
+  },
+  {
+    "file": "11-images-and-links.calc",
+    "title": "Illustrations and links",
+    "goal": "Place proportional images and clickable references in a report.",
+    "action": "Use Paste Image, accept or rename its filename, then use Image Size.",
+    "expected": "The image is stored beside the worksheet; its caption and aspect ratio are preserved."
+  },
+  {
+    "file": "12-beam-study.calc",
+    "title": "A small engineering report",
+    "goal": "Connect assumptions, units, checks and a diagram in one worksheet.",
+    "action": "Change the span or load and inspect the moment, deflection and plotted curve.",
+    "expected": "Each displayed result comes from the same source inputs."
+  },
+  {
+    "file": "13-function-reference.calc",
+    "title": "Function reference by example",
+    "goal": "Find and try the implemented scalar functions.",
+    "action": "Use the Functions tree to insert a signature, then supply arguments.",
+    "expected": "Degree functions use names such as sind and atan2d; sin uses radians."
+  },
+  {
+    "file": "14-layout-and-precision.calc",
+    "title": "Result precision and page flow",
+    "goal": "Configure displayed decimals and control report spacing.",
+    "action": "Choose result decimals; compare @line, @newline, empty lines and @newpage.",
+    "expected": "Precision changes display, not arithmetic. @newpage forces a new page."
+  },
+  {
+    "file": "15-smath-imported.calc",
+    "title": "Import from SMath",
+    "goal": "Review a converted worksheet, its images and conditionals.",
+    "action": "Import the neighbouring 15-smath-source.sm into a writable folder and compare the result.",
+    "expected": "Review conversion notes and source assumptions; the imported .calc remains editable."
+  },
+  {
+    "file": "16-text-and-unit-systems.calc",
+    "title": "Text flow and unit systems",
+    "goal": "Keep inline mathematics in prose and convert between unit systems.",
+    "action": "Compare in, ft, kip and psi with metric, kgf and tf quantities.",
+    "expected": "Source line breaks are retained; inline mathematics stays with the surrounding sentence."
+  },
+  {
+    "file": "17-cover-and-contents.calc",
+    "title": "Covers, clients and contents",
+    "goal": "Make a cover with company and client fields.",
+    "action": "Open Options > Document; enable Cover page, select language and add logos.",
+    "expected": "The default contents title follows en/pt/es; a custom @summary title stays unchanged."
+  },
+  {
+    "file": "18-hidden-comments-and-size.calc",
+    "title": "Hidden work and mathematical sizes",
+    "goal": "Keep calculations active without printing their blocks.",
+    "action": "Compare a hidden block, a size-18 block and a hidden size-14 block.",
+    "expected": "Hidden calculations still execute and still report errors. Descriptions scale with mathematics."
+  },
+  {
+    "file": "19-tables-and-parallel-layout.calc",
+    "title": "Tables and parallel content",
+    "goal": "Build tables, resize columns and place calculations side by side.",
+    "action": "Place the cursor near the table; choose Table; resize a column; save or update a template.",
+    "expected": "Column widths and fixed rows/columns are stored in the .calc source."
+  },
+  {
+    "file": "20-function-library.calc",
+    "title": "Your reusable function library",
+    "goal": "Save documented functions in nested user categories.",
+    "action": "Put the cursor on a named function; choose Add function; enter a description.",
+    "expected": "The preceding comment supplies its description. Select Open to edit the saved .calc."
+  },
+  {
+    "file": "21-document-options.calc",
+    "title": "Document appearance profiles",
+    "goal": "Control margins, running matter, typography and saved styles.",
+    "action": "Use Options > Document, Page, Header and Footer, Fonts and Styles; Apply before closing.",
+    "expected": "Saved .calcstyle profiles are editable text and preserve copies of their logo/header images."
+  },
+  {
+    "file": "22-vector-continuation.calc",
+    "title": "Long vectors",
+    "goal": "Let a vector wrap between elements and continue across pages.",
+    "action": "Enable numerical substitution and compare the named and substituted vectors.",
+    "expected": "Continuation pages repeat the vector name, units and the exact index range."
+  },
+  {
+    "file": "23-matrix-continuation.calc",
+    "title": "Long matrices",
+    "goal": "Read matrices across page and column bands.",
+    "action": "Inspect the continuation headers and compare columns between pages.",
+    "expected": "The matrix name, units and column identifiers are repeated; normal font size is retained."
+  },
+  {
+    "file": "24-complete-report.calc",
+    "title": "A report from start to finish",
+    "goal": "Combine a cover, shared inputs, checks, tables and a plot.",
+    "action": "Edit the neighbouring report-data worksheet, save, render and export the main report.",
+    "expected": "One set of source values drives the complete report and diagram."
+  },
+  {
+    "file": "25-landscape-options.calc",
+    "title": "Landscape and wide pages",
+    "goal": "Use landscape orientation and a centered header image.",
+    "action": "Compare Portrait and Landscape after Fit Page; adjust the header image height in Options.",
+    "expected": "Page orientation belongs to the document; preview zoom only changes the screen view."
+  },
+  {
+    "file": "26-editable-export.calc",
+    "title": "PDF, DOCX and ODT",
+    "goal": "Export a typeset PDF or a report with editable equations.",
+    "action": "Choose Export > PDF, Word (DOCX) or OpenDocument (ODT); inspect equations in Word/Writer.",
+    "expected": "PDF retains the Typst layout. DOCX/ODT equations are editable snapshots, not live .calc calculations."
+  },
+  {
+    "file": "27-plot-editor-workshop.calc",
+    "title": "Plot Editor: from source to graph",
+    "goal": "Create, edit and validate the supported 2D graph families.",
+    "action": "Place the cursor on a graph and choose Plot Editor; choose a line style, marker or legend position; use an RGB picker; Apply twice.",
+    "expected": "The preview follows the source. Repeated Apply does not add extra figure/hold commands; disabled fields do not affect output."
+  },
+  {
+    "file": "28-worksheet-data.calc",
+    "title": "Create and edit worksheet data",
+    "goal": "Manage unit-aware vectors, matrices, sequences and functions from Plot Editor.",
+    "action": "Select loads > Edit Definition > Save Changes; or New Data > Create Data; then Apply in Plot Editor.",
+    "expected": "Data edits are staged before Apply. Matrix orientation, marker sizes, fill opacity and bins/levels follow the selected plot type."
+  },
+  {
+    "file": "29-numerical-methods.calc",
+    "title": "Integration and roots",
+    "goal": "Pass a function to a numerical method and show its integration region.",
+    "action": "Read tutorial_simpson, change the even n, inspect the shaded region and the bisection root.",
+    "expected": "Integration is about 1.189782475; the cubic root is about 1.52138."
+  },
+  {
+    "file": "30-polynomials.calc",
+    "title": "Polynomial models",
+    "goal": "Fit a polynomial and evaluate its values, derivative, integral and roots.",
+    "action": "Change the fit degree or observations, then compare the residual norm and graph.",
+    "expected": "polyval uses descending coefficients; roots([1 -3 2]) gives the set {1,2}."
+  },
+  {
+    "file": "31-buckling-study.calc",
+    "title": "A matrix engineering study",
+    "goal": "Assemble stiffness matrices and solve a generalized eigenproblem.",
+    "action": "Inspect K, G, constrained degrees of freedom, eig and the normalized first mode.",
+    "expected": "For the supplied model the first critical load is approximately 2895.5625 kN."
+  },
+  {
+    "file": "32-portable-and-diagnostics.calc",
+    "title": "Portability and error recovery",
+    "goal": "Keep images with worksheets and recover from invalid input.",
+    "action": "Use Save as to a new folder; inspect the copied image reference; practise a temporary plot input error.",
+    "expected": "Images with conflicting contents are renamed. Correcting invalid data restores the preview without an abort dialog."
+  },
+  {
+    "file": "33-landscape-presentation.calc",
+    "title": "Presentation-style PDFs",
+    "goal": "Use a cover, landscape pages and explicit page breaks for a presentation.",
+    "action": "Choose Landscape above the preview; use Options > Page for margins, select Single page and a page number, then export PDF.",
+    "expected": "The result is a paginated landscape document with live source calculations."
+  },
+  {
+    "file": "34-review-and-share.calc",
+    "title": "A reusable technical record",
+    "goal": "Build a reviewable workflow and distinguish implemented tools from future work.",
+    "action": "Review the example utilisation, save inputs and assets, and choose an output format.",
+    "expected": "The value of the project is its growing collection of reusable technical content."
+  }
+]

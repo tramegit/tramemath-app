@@ -13,7 +13,7 @@ type
   TFunctionReference = function(const Name:string):TQuantity of object;
   TCalcEngine = class
   private
-    Names,PreferredUnits: TStringList;
+    Names,PreferredUnits,VariableNotes: TStringList;
     Values: array of TQuantity;
     Expr: string; P,SkipEval,VectorContextDepth,IndexSize,UnitContextDepth: Integer; InIndex:Boolean;
     function EvalUnitExpression(const S:string):TQuantity;
@@ -43,6 +43,9 @@ type
     function Eval(const S: string): TQuantity;
     function PreferredScale(const S:string):Double;
     procedure CopyContextFrom(Source:TCalcEngine);
+    procedure ListVariables(List:TStrings);
+    function VariableUnit(const Name:string):string;
+    function VariableDescription(const Name:string):string;
     procedure Undefine(const N:string);
     function HasVariable(const N:string):Boolean;
     function FunctionObject(const N:string):TObject;
@@ -51,6 +54,7 @@ type
     function EvalOutputs(const S:string; Count:Integer):TQuantities;
     function MultipleStatement(const S:string):TStringList;
   end;
+function ArrayValue(R,C:Integer):TQuantity;
 function Scalar(V: Double): TQuantity;
 function Compatible(A,B: TQuantity): Boolean;
 procedure AlignZeroDimensions(var A,B:TQuantity);
@@ -137,9 +141,9 @@ var I: Integer;
 begin Result:=''; for I:=0 to 2 do if Abs(Q.D[I])>1e-9 then begin
  if Result<>'' then Result+='*'; Result+=U[I]; if Q.D[I]<>1 then Result+='^'+Num(Q.D[I]); end end;
 constructor TCalcEngine.Create;
-begin DecimalPlaces:=-1; PreferredUnits:=TStringList.Create; Names:=TStringList.Create; Names.CaseSensitive:=True end;
+begin VariableNotes:=TStringList.Create; VariableNotes.CaseSensitive:=True; DecimalPlaces:=-1; PreferredUnits:=TStringList.Create; Names:=TStringList.Create; Names.CaseSensitive:=True end;
 destructor TCalcEngine.Destroy;
-begin PreferredUnits.Free; Names.Free; inherited end;
+begin VariableNotes.Free; PreferredUnits.Free; Names.Free; inherited end;
 function UnitQ(const N:string; out Q:TQuantity):Boolean;
 var U:TUnitDefinition;
 begin
@@ -160,6 +164,13 @@ begin Result:=Names.IndexOf(N)>=0 end;
 function TCalcEngine.FunctionObject(const N:string):TObject;
 var I:Integer;
 begin Result:=nil; I:=Names.IndexOf(N); if I>=0 then Result:=Values[I].FunctionRef end;
+procedure TCalcEngine.ListVariables(List:TStrings);
+begin List.Assign(Names) end;
+function TCalcEngine.VariableUnit(const Name:string):string;
+var I:Integer;
+begin I:=Names.IndexOf(Name); Result:=''; if I>=0 then begin Result:=PreferredUnits[I]; if Result='' then Result:=DimText(Values[I]) end end;
+function TCalcEngine.VariableDescription(const Name:string):string;
+begin Result:=VariableNotes.Values[Name] end;
 procedure TCalcEngine.Define(const N:string; Q:TQuantity);
 var I:Integer; U:TQuantity;
 begin
@@ -177,7 +188,7 @@ function TCalcEngine.EvalUnitExpression(const S:string):TQuantity;
 begin Inc(UnitContextDepth); try Result:=Eval(S) finally Dec(UnitContextDepth) end end;
 procedure TCalcEngine.CopyContextFrom(Source:TCalcEngine);
 var I:Integer;
-begin SMathZeroCompatibility:=Source.SMathZeroCompatibility; DecimalPlaces:=Source.DecimalPlaces; Names.Assign(Source.Names); PreferredUnits.Assign(Source.PreferredUnits); SetLength(Values,Length(Source.Values)); for I:=0 to High(Values) do Values[I]:=Source.Values[I] end;
+begin VariableNotes.Assign(Source.VariableNotes); SMathZeroCompatibility:=Source.SMathZeroCompatibility; DecimalPlaces:=Source.DecimalPlaces; Names.Assign(Source.Names); PreferredUnits.Assign(Source.PreferredUnits); SetLength(Values,Length(Source.Values)); for I:=0 to High(Values) do Values[I]:=Source.Values[I] end;
 procedure TCalcEngine.Undefine(const N:string);
 var I,J:Integer;
 begin
@@ -560,7 +571,7 @@ begin
  if Q.FunctionRef<>nil then begin
  if U<>'' then raise Exception.Create('A function reference cannot have physical units.');
  if Pos('(',N)>0 then raise Exception.Create('Arrays of function references are not supported.');
- if N<>'' then begin Define(N,Q); Result:=N+' = '+X end else Result:=Q.FunctionName;
+ if N<>'' then begin Define(N,Q); VariableNotes.Values[N]:=Descr; Result:=N+' = '+X end else Result:=Q.FunctionName;
  if Descr<>'' then Result+=' — '+Descr;
  Exit;
  end;
@@ -578,7 +589,7 @@ begin
  AssignSlice(Container,Selectors,Q);
  if U='' then Shown:=DimText(Q);
  I:=Names.IndexOf(BaseName); Values[I]:=Container;
- end else begin Define(N,Q); PreferredUnits[Names.IndexOf(N)]:=U end end;
+ end else begin Define(N,Q); PreferredUnits[Names.IndexOf(N)]:=U end; if OpenIndex>0 then VariableNotes.Values[BaseName]:=Descr else VariableNotes.Values[N]:=Descr end;
  Result:=DisplayQuantityText(Q,Target.V,DecimalPlaces); if Shown<>'' then Result+=' '+Shown;
  if N<>'' then begin
  F:=DefaultFormatSettings; F.DecimalSeparator:='.';

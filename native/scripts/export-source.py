@@ -17,19 +17,21 @@ FILES = ["LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", ".gitignore", "Makefi
          "native/Makefile", "native/README.md", "native/tramemath.lpr",
          "native/tramemath.lpi", "native/styles/Default.calcstyle",
          "native/tables/revision-table.calc", "native/examples/dados.calc",
-         "native/examples/viga.svg"]
+         "native/examples/viga.svg", "tm/downloads/SHA256SUMS"]
 PATTERNS = ["native/src/*.pas", "native/src/*.inc", "native/tests/*.pas",
-            "native/tests/*.lpr", "native/tests/*.lpi", "native/tests/check*.py",
+            "native/tests/*.lpr", "native/tests/*.lpi", "native/tests/check*.py", "native/tests/test-examples.py",
             "native/tests/fixtures/*", "native/scripts/*.sh",
             "native/scripts/export-source.py", "native/licenses/*.txt",
             "packaging/*.sh", "packaging/*.desktop", "packaging/*.xml",
             "native/assets/*.png", "native/assets/*.ico", "native/assets/*.rc",
             "native/assets/*.lua", "native/assets/icon-generation.txt",
-            "native/docs/tutorial.typ", "native/docs/release-review.txt", "native/docs/tutorial-examples/*.calc",
+            "native/docs/tutorial.typ", "native/docs/lessons.json", "native/docs/project-description.txt", "native/docs/screenshots/*.png",
+            "tm/*.html", "tm/*.css", "tm/*.js", "tm/*.txt", "tm/assets/*.png", "tm/assets/gallery/*.png", "native/tests/fixtures/site-showcase/*.calc",
+            "native/examples/tutorial/*.calc", "native/examples/tutorial/*.png", "native/examples/tutorial/*.svg", "native/examples/tutorial/*.sm", "native/docs/release-review.txt", "native/docs/tutorial-examples/*.calc",
             "native/docs/tutorial-examples/*.png", "native/docs/tutorial-examples/*.svg",
             "native/docs/tutorial-examples/*.sm", "native/examples/27-*.calc",
             "native/examples/28-*.calc", "native/examples/30-*.calc",
-            "native/examples/31-*.calc"]
+            "native/examples/31-*.calc", "native/examples/32-*.calc"]
 FILES += ["native/functions/" + name + ".calc"
           for name in ["clamp", "lerp", "simpson", "bissecao", "acr", "acd"]]
 

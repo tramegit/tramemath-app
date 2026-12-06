@@ -54,6 +54,15 @@ font-description-family: "DejaVu Sans"
 font-description-size: 9
 font-description-color: "#526070"
 ---
+
+**Goal:** Control margins, running matter, typography and saved styles.
+
+**Do this:** Use Options > Document, Page, Header and Footer, Fonts and Styles; Apply before closing.
+
+**Starting result / behaviour:** Saved .calcstyle profiles are editable text and preserve copies of their logo/header images.
+
+@line
+
 @summary
 # Document appearance
 Use the Options gear to edit these front-matter fields graphically. Dimensions are millimetres; font sizes are points; colors use hexadecimal RGB.

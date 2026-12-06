@@ -16,8 +16,8 @@ begin
  Run('fill([1 1 2 2],[0 2 3 0],"blue","facealpha",0.25,"edgecolor","none");'+#10+'hold on;'+#10+'plot([0 3],[1 4],"r-");'+#10+'grid on;');
  Check(O.Count=1,'area and curve share one graph');
  Check(Pos('<polygon fill="#1765b3" fill-opacity="0.25"',SVG)>0,'named fill color and opacity');
- Check(Pos('283.3333333,',SVG)>0,'left fill bound is x=1 within full view 0 to 3');
- Check(Pos('466.6666667,',SVG)>0,'right fill bound is x=2 within full view 0 to 3');
+ Check(Pos('286.8589744,',SVG)>0,'left fill bound is x=1 within view 0 to 3 plus marker padding');
+ Check(Pos('463.1410256,',SVG)>0,'right fill bound is x=2 within view 0 to 3 plus marker padding');
  Check(Pos('<polygon',SVG)<Pos('stroke="#dce3ea"',SVG),'fill is behind grid');
  Check(Pos('<polygon',SVG)<Pos('<polyline',SVG),'fill is behind line series');
  Stream:=TStringStream.Create(Copy(O[0],Length(PlotOutputPrefix)+1,MaxInt));

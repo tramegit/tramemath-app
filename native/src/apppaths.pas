@@ -2,7 +2,7 @@ unit AppPaths;
 {$mode objfpc}{$H+}
 interface
 uses Classes, SysUtils;
-const AppVersion='0.6.1'; TutorialName='TrameMath-Tutorial.pdf';
+const AppVersion='0.7.0'; TutorialName='TrameMath-Tutorial.pdf';
 function ApplicationDataDirectory(const ExecutablePath:string=''):string;
 function TutorialFileName(const ExecutablePath:string=''):string;
 function DefaultWorkspace(const ExecutablePath:string=''):string;

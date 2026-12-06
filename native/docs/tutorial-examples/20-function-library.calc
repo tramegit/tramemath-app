@@ -1,6 +1,15 @@
 ---
 title: "Functions and reusable categories"
 ---
+
+**Goal:** Save documented functions in nested user categories.
+
+**Do this:** Put the cursor on a named function; choose Add function; enter a description.
+
+**Starting result / behaviour:** The preceding comment supplies its description. Select Open to edit the saved .calc.
+
+@line
+
 # A documented function
 >>
 % Rectangle area from two compatible length arguments.

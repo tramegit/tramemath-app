@@ -67,6 +67,11 @@ begin
  Source:='>> hidden'+#10+'v=10001:11200 %kN%'+#10+'<<'+#10+'>> ResultVector=v %kN% Continued result <<';
  Render('continuation',WriteDocumentOptions(Source,O)); Check(Pages>1,'Long vector did not paginate');
  Check(Pos('Indices',HTML)>0,'Continuation header missing'); Check(Pos('HEAD_THREE',HTML)>0,'Document header missing');
+ Source:='>>'+#10+'a=50.8 % mm %'+#10+'t=3.175 % mm %'+#10+
+ 'xg=((a-t)*t*(t/2)+a*t*(a/2))/((2*a-t)*t) % cm % LONG_FRACTION_DESCRIPTION'+#10+
+ 'Ix=(a-t)*t^3/12+(a-t)*t*(xg-t/2)^2 % cm^4 % LONG_PRODUCT_DESCRIPTION'+#10+'<<';
+ Render('long-substitutions',WriteDocumentOptions(Source,O));
+ Check((Pos('LONG_FRACTION_DESCRIPTION',HTML)>0) and (Pos('LONG_PRODUCT_DESCRIPTION',HTML)>0),'Long substitution descriptions are preserved');
  O.Styles[dsHeader].Size:=72;
  ResultText:=''; try BuildDocument(WithPageOrientation(WriteDocumentOptions(Source,O),'landscape'),Root+'/bad.calc') except on E:Exception do ResultText:=E.Message end;
  Check(Pos('less than 30 mm',ResultText)>0,'Oversized header must produce actionable error');

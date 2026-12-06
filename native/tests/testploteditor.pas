@@ -1,0 +1,113 @@
+program TestPlotEditor;
+{$mode objfpc}{$H+}
+uses cthreads,Classes,SysUtils,Math,DOM,XMLRead,CalcCore,CalcProgram,CalcPlot,PlotEditModel,PlotWorkspace,CalcDoc;
+type TCancelPlot=class(TThread) Cancelled:Boolean; procedure Execute; override; end;
+var W:TCancelPlot; E:TCalcEngine; P:TCalcProgram; L,O,N:TStringList; I,Checks:Integer; S,SVG,Root:string; Model:TPlotEditModel; G:TEditorGraph; Context:IPlotContext; ContextEngine:TCalcEngine; ContextProgram:TCalcProgram; Q:TQuantity; Series:TEditorSeries; RoundTrip:string;
+procedure TCancelPlot.Execute;
+var Engine:TCalcEngine; ProgramContext:TCalcProgram; Lines,Output:TStringList;
+begin
+ Engine:=TCalcEngine.Create; ProgramContext:=TCalcProgram.Create(Engine,False); Lines:=TStringList.Create; Output:=nil;
+ try
+ ProgramContext.SetCancellation(Self); Lines.Text:='contour(zeros(200),"levels",512);';
+ try Output:=ProgramContext.Execute(Lines) except on Ex:EAbort do Cancelled:=True; on Ex:Exception do begin Cancelled:=Pos('cancelled',LowerCase(Ex.Message))>0; if not Cancelled then WriteLn('Cancellation diagnostic: ',Ex.Message) end end;
+ finally Output.Free; Lines.Free; ProgramContext.Free; Engine.Free end;
+end;
+procedure Check(B:Boolean; const Msg:string);
+begin Inc(Checks); if not B then raise Exception.Create('FAILED: '+Msg) end;
+procedure Run(const Source:string);
+begin L.Text:=StringReplace(Source,'|',#10,[rfReplaceAll]); O.Free; O:=nil; O:=P.Execute(L) end;
+procedure Graph(const Commands,Name:string);
+var K:Integer; Stream:TStringStream; XML:TXMLDocument;
+begin
+ Run(Commands); SVG:=''; for K:=0 to O.Count-1 do if Pos(PlotOutputPrefix,O[K])=1 then SVG:=Copy(O[K],Length(PlotOutputPrefix)+1,MaxInt);
+ Check(SVG<>'',Name+' SVG'); Check((Pos('NaN',SVG)=0) and (Pos('Inf',SVG)=0),Name+' finite coordinates');
+ Stream:=TStringStream.Create(SVG); XML:=nil; try ReadXMLFile(XML,Stream); Check(XML.DocumentElement.TagName='svg',Name+' valid XML') finally XML.Free; Stream.Free end;
+ L.Text:=SVG; L.SaveToFile(Root+'/'+Name+'.svg');
+end;
+procedure RejectSlider(A,B,Step:Double);
+var Rejected:Boolean;
+begin Rejected:=False; try PlotSliderSteps(A,B,Step) except on Ex:Exception do begin Rejected:=True; Check(Pos('slider',LowerCase(Ex.Message))+Pos('parameter',LowerCase(Ex.Message))>0,'slider has a useful diagnostic') end end; Check(Rejected,'invalid slider range rejected') end;
+procedure Reject(const Source:string);
+var Failed:Boolean;
+begin Failed:=False; try Run(Source) except Failed:=True end; Check(Failed,'reject '+Source) end;
+begin
+ Root:='/tmp/tramemath-plot-editor-tests'; ForceDirectories(Root); E:=TCalcEngine.Create; P:=TCalcProgram.Create(E,False); L:=TStringList.Create; N:=TStringList.Create; O:=nil;
+ try
+ Check(PlotSliderSteps(0,10,0.1)=100,'normal slider range');
+ Check(PlotSliderSteps(-1e308,1e308,1e308)=2,'finite extreme slider range');
+ RejectSlider(-1e308,1e308,1e-308); RejectSlider(0,10,0); RejectSlider(10,0,1);
+ Series:=TEditorSeries.Create('scatter(x,y,60,"red")');
+ try
+ Check(Series.Arguments='x, y','scatter size is editable separately from arguments');
+ Check(Series.Options.Values['color']='"red"','scatter named color is not treated as a line format');
+ Check(Series.Options.Values['marker']='"o"','scatter named color keeps the circle marker');
+ Check(Series.Options.Values['markersize']='sqrt(60)','scatter area is converted to linear marker size');
+ finally Series.Free end;
+ Series:=TEditorSeries.Create('hist(samples,8)');
+ try Check(Series.Arguments='samples','histogram positional count removed from data'); Check(Series.Options.Values['bins']='8','histogram positional count is loaded into its control') finally Series.Free end;
+ Series:=TEditorSeries.Create('contour(Z,4)');
+ try Check(Series.Arguments='Z','contour positional count removed from data'); Check(Series.Options.Values['levels']='4','contour positional count is loaded into its control') finally Series.Free end;
+ Series:=TEditorSeries.Create('bar(x,Y)');
+ try Check(Series.Options.Values['facealpha']='1','filled plot default opacity matches renderer') finally Series.Free end;
+ Model:=TPlotEditModel.Create('>>'+#10+'figure;'+#10+'hold on;'+#10+'figure;'+#10+'hold on;'+#10+'plot([1 2],[2 3]);'+#10+'<<',5);
+ try RoundTrip:=Model.Updated(0) finally Model.Free end;
+ Model:=TPlotEditModel.Create(RoundTrip,1);
+ try Check(Model.Updated(0)=RoundTrip,'repeated Apply is idempotent with repeated figure/hold headers') finally Model.Free end;
+ Run('x=[0 1 2 3];|y=[1 4 2 5];|Y=[1 2;4 3;2 4;5 6];|Z=[1 2 3;4 5 6;7 8 9];|f=@(t) sin(t);|fx=@(t) cos(t);|fy=@(t) sin(t);');
+ Graph('plot(x,y,"-o","displayname","Curve");|legend("location","northwest");','line'); Check(Pos('Curve',SVG)>0,'legend text');
+ Graph('plot(x,y,x,y+1);','multiple-pairs'); Graph('plot(x,Y);','matrix-columns'); Graph('plot(x,Y.'');','matrix-rows');
+ Graph('scatter(x,y,"marker","s","color","#9854ab","markersize",9);','scatter');
+ Graph('stem(x,y);','stem'); Graph('stairs(x,y);','stairs');
+ Graph('bar(x,Y,"grouped");','bar-grouped'); Graph('bar(x,Y,"stacked");','bar-stacked'); Graph('barh(x,Y);','bar-horizontal');
+ Graph('area(x,y,"facealpha",0.35);','area'); Graph('fill([0 1 0],[0 1 2],"red");','fill'); Graph('hist(y,3);','histogram');
+ Graph('errorbar(x,y,[0.1 0.2 0.1 0.3]);','errorbar');
+ Graph('semilogx([1 10 100], [1 2 3]);','semilogx'); Graph('semilogy([1 2 3],[1 10 100]);','semilogy'); Graph('loglog([1 10 100],[1 100 1000]);','loglog');
+ Graph('fplot(f,[0 6.28],"samples",101);','function'); Graph('tmparametric(fx,fy,[0 6.28]);|axis("equal");','parametric');
+ Graph('polar([0 1 2 3],[1 2 1 2]);','polar-data'); Graph('polar(f,[0 6.28]);','polar-function');
+ Graph('imagesc(Z);','heatmap'); Graph('contour(Z,"levels",4);','contour'); Graph('contour(Z,4);','contour-count');
+ Graph('plot(x*m,y*kN);|xunit("cm");|yunit("kN");|xlim([0 300]);|ylim([0 6]);|plotsize(160,100);','units'); Check((Pos('[cm]',SVG)>0) and (Pos('[kN]',SVG)>0),'axis unit labels');
+ Run('pole=@(t) 1/t;'); Graph('fplot(pole,[-1 1]);','discontinuity');
+ Reject('plot([1 2],[1 2 3]);'); Reject('loglog([-1 1],[1 2]);'); Reject('imagesc([1 2]);'); Reject('errorbar(x,y,[1 -1 1 1]);'); Reject('plot(x,y);|xunit("s");');
+ E.Statement('force=2 % kN % Applied force'); Check(E.VariableDescription('force')='Applied force','variable description'); E.ListVariables(N); Check(N.IndexOf('Y')>=0,'matrix catalog');
+ S:='>>'+#10+'x=[1 2];'+#10+'y=[2 3];'+#10+'plot(x,y);'+#10+'<<'+#10+'A paragraph'+#10+'continues here.'+#10;
+ Model:=TPlotEditModel.Create(S,5); try Check(Model.Selected=-1,'outside does not edit nearest graph'); Model.NewGraph; S:=Model.Updated(Model.Selected); Check(Pos('continues here.'+#10+'>>',S)>0,'new graph follows paragraph'); Check(Pos('plot(x,y);',S)>0,'existing graph untouched') finally Model.Free end;
+ S:='>>'+#10+'x=[1 2];'+#10+'plot(x,x);'+#10+'hold on;'+#10+'y=x+1;'+#10+'plot(x,y);'+#10+'<<';
+ Model:=TPlotEditModel.Create(S,2); try Check(Model.Selected=0,'inside selects graph'); G:=TEditorGraph(Model.Graphs[0]); Check(G.Locked,'interleaved calculations are protected'); Check(Pos('y=x+1;',Model.Lines.Text)>0,'unrelated calculation preserved') finally Model.Free end;
+ S:='>>'+#10+'% @plot-parameter: k, 0, 5, 0.1, 2, ""'+#10+'k=2;'+#10+'figure;'+#10+'hold on;'+#10+'plot([1 2],[2 3]);'+#10+'plot([1 2],[3 4]);'+#10+'legend("off");'+#10+'<<';
+ Model:=TPlotEditModel.Create(S,5); try
+ Check(Model.Graphs.Count=1,'hold before first series groups plots'); G:=TEditorGraph(Model.Graphs[0]); Check(G.ParameterData.Count=2,'parameter metadata restored');
+ Check(TEditorSeries(G.Series[0]).Options.Values['displayname']='','legend off does not become a series name'); S:=Model.Updated(0);
+ finally Model.Free end;
+ Model:=TPlotEditModel.Create(S,5); try Check(Model.Graphs.Count=1,'parameter graph round trip'); G:=TEditorGraph(Model.Graphs[0]); Check(G.Series.Count=2,'two series survive round trip') finally Model.Free end;
+ Model:=TPlotEditModel.Create('>>'+#10+'plot([1 2],[2 3],"color",5);'+#10+'<<',1);
+ try Check(TEditorGraph(Model.Graphs[0]).Locked,'wrong source property type is protected'); Check(Pos('color requires a quoted string',TEditorGraph(Model.Graphs[0]).Diagnostic)>0,'wrong property source has a useful diagnostic') finally Model.Free end;
+ Model:=TPlotEditModel.Create('---'+#10+'title: Header'+#10+''+#10+'language: en'+#10+'---'+#10+'Text',1);
+ try Model.NewGraph; S:=Model.Updated(Model.Selected); Check(Pos('language: en'+#10+'---'+#10+'>>',S)>0,'new plot stays outside front matter') finally Model.Free end;
+ Model:=TPlotEditModel.Create('>>'+#10+'figure;'+#10+'grid on;'+#10+'plot([1 2],[2 3]);'+#10+'<<',3);
+ try Check(TEditorGraph(Model.Graphs[0]).Grid,'grid set before the first series is retained') finally Model.Free end;
+ Model:=TPlotEditModel.Create('>>'+#10+'a=[1 2];'+#10+'plot(a,a);'+#10+'<<',2);
+ try L.Text:='a=zeros(1,2);'+#10+'a(1,:)=[2 3];'; Model.ReplaceLines(1,1,L); S:=Model.Updated(0); Check(Pos('plot(a, a',S)>0,'definition replacement shifts series anchors'); Check(Pos('a(1,:)=[2 3];',S)>0,'multiline definition is preserved') finally Model.Free end;
+ Context:=TPlotContext.Create('>>'+#10+'later=9;'+#10+'<<','>> hidden'+#10+'a=2 % m % Context length'+#10+'<<'+#10+'>>'+#10+'b=a*2;','/tmp/context.calc',nil);
+ Check(Context.Engine.HasVariable('a') and Context.Engine.HasVariable('b') and not Context.Engine.HasVariable('later'),'prefix and hidden context'); Context:=nil;
+ Context:=TPlotContext.Create('', '>>'+#10+'a=2;'+#10+'radius=@(t) a+0.4*cos(3*t);'+#10+'alias=radius;'+#10+'a=9;'+#10+'<<', '/tmp/polar-context.calc',nil);
+ ContextEngine:=TCalcEngine.Create; ContextProgram:=nil;
+ try
+ ContextEngine.CopyContextFrom(Context.Engine); ContextProgram:=TCalcProgram.Create(ContextEngine,False); Context.BindFunctions(ContextEngine);
+ Q:=ContextEngine.Eval('radius(0)'); Check(Abs(Q.V-2.4)<1e-12,'anonymous polar function keeps original captured values');
+ Q:=ContextEngine.Eval('alias(0)'); Check(Abs(Q.V-2.4)<1e-12,'function aliases survive context copy');
+ ContextEngine.ListVariables(N); Check(N.IndexOf('radius')>=0,'anonymous functions are available in plot data catalog');
+ finally ContextProgram.Free; ContextEngine.Free; Context:=nil end;
+ Run('area = 12 % m^2 % Floor area|area % cm^2 % Converted area');
+ Q:=E.Eval('area/1m^2'); Check(Abs(Q.V-12)<1e-12,'area variable assignment keeps physical units'); Check(Pos('Converted area',O.Text)>0,'area variable expression is not dispatched as a plot');
+ Run('area=[1 2 3];|area(2)=7;|area(2)'); Check(Abs(E.Eval('area(2)').V-7)<1e-12,'indexed assignments and access can use a plot name');
+ Run('grid=8;|grid'); Check(Pos('8',O.Text)>0,'a grid variable is not dispatched as a grid command'); E.Undefine('grid'); E.Undefine('area');
+ Check(PlotCommandName('area=12')='','no-space plot-name assignment'); Check(PlotCommandName('area(1)=sin(2)')='','indexed assignment ending in parentheses');
+ Check(PlotCommandName('plot([1 2],[2 3])')='plot','real plot invocation is still recognized');
+ Model:=TPlotEditModel.Create('>>'+#10+'area = 12 % m^2 % Floor area'+#10+'area % cm^2 % Converted area'+#10+'plot([1 2],[2 3]);'+#10+'<<',1);
+ try Check(Model.Graphs.Count=1,'area variables do not create phantom graphs') finally Model.Free end;
+ S:=BuildDocument('>>'+#10+'area = 2m*3m % m^2 % Floor area'+#10+'<<'+#10+'Area is >> area % cm^2 % <<.',Root+'/area.calc');
+ Check(Pos('Floor area',S)>0,'area variable works in blocks and inline document output');
+ W:=TCancelPlot.Create(True); try W.Start; Sleep(10); W.Terminate; W.WaitFor; Check(W.Cancelled,'matrix contour preview cancellation') finally W.Free end;
+ WriteLn(Checks,' plot renderer, matrix, unit, function, model and context checks passed.');
+ finally O.Free; N.Free; L.Free; P.Free; E.Free end;
+end.

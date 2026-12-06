@@ -1,0 +1,28 @@
+---
+title: "Portable worksheets and clear diagnostics"
+---
+
+**Goal:** Keep images with worksheets and recover from invalid input.
+
+**Do this:** Use Save as to a new folder; inspect the copied image reference; practise a temporary plot input error.
+
+**Starting result / behaviour:** Images with conflicting contents are renamed. Correcting invalid data restores the preview without an abort dialog.
+
+@line
+
+# A familiar variable name
+>>
+length = 4 % m % Room length
+width = 3 % m % Room width
+area = length*width % m^2 % Floor area
+<<
+The variable area is a calculation variable. area(x,y) is also a plot command when not shadowed by a variable of that name.
+# A result inside text
+The room has >> area % m^2 % << of floor area.
+# A portable illustration
+![Beam model](beam.svg){width=65%}
+Use Save as to copy the worksheet to a new folder with its referenced images. If a destination image has the same name but different contents, the copied image gets a new name and the saved references are adjusted.
+# Recovering from an error
+Use Plot Editor on a plot, type an incomplete data expression, and read the inline message. Correct it to restore the preview. Apply remains unavailable while the plot is invalid.
+% To practise a dimensional error, temporarily try area + 1s in a calculation.
+Hidden blocks execute normally; errors are not hidden. Save included files before recalculating their parent document.

@@ -1,0 +1,37 @@
+---
+title: "A first 2D plot"
+---
+
+**Goal:** Plot a function and overlay a reference line.
+
+**Do this:** Place the cursor on a plot and choose Plot Editor; change the title and Apply.
+
+**Starting result / behaviour:** The preview changes first; Apply updates the .calc source as one undoable action.
+
+@line
+
+# Plot a function
+>>
+f_1 = @(x) sin(x) + 0.1*x^2 % Smooth curve
+plot(f_1,[-5 5],"b-","linewidth",2);
+grid on;
+line("xdata",[0 0],"ydata",[-1 4],"color","red","linestyle","--","linewidth",1);
+title("Function with reference line");
+xlabel("x");
+ylabel("f(x)");
+<<
+
+# Multiple series
+>>
+x = linspace(0,6,121);
+y = sin(x);
+z = cos(x);
+plot(x,y,"color","blue","linewidth",1.5);
+hold on;
+plot(x,z,"color","green","linestyle",":","linewidth",2);
+hold off;
+grid on;
+title("Sine and cosine");
+xlabel("Angle [ rad ]");
+ylabel("Value");
+<<

@@ -11,7 +11,19 @@ language: en
 cover-image: "tramemath-logo.png"
 client-image: "beam.svg"
 ---
+
+
+
 @cover
+
+**Goal:** Make a cover with company and client fields.
+
+**Do this:** Open Options > Document; enable Cover page, select language and add logos.
+
+**Starting result / behaviour:** The default contents title follows en/pt/es; a custom @summary title stays unchanged.
+
+@line
+
 @summary Project contents
 
 # Design inputs
@@ -26,4 +38,4 @@ moment = load*span^2/8 % kN*m % Maximum bending moment
 <<
 
 @line
-This cover also adapts to Landscape. Choose Document to change its fields and language.
+This cover also adapts to Landscape. Choose Options > Document to change its fields and language.

@@ -5,6 +5,14 @@ author: TrameMath user
 date: 2026-12-01
 ---
 
+**Goal:** Define quantities, calculate an area and keep a result inside a sentence.
+
+**Do this:** Open this file; change length from 4 to 5; wait for the preview; Save.
+
+**Starting result / behaviour:** The starting area is 12 m^2. After the change it is 15 m^2.
+
+@line
+
 @summary
 
 # Inputs

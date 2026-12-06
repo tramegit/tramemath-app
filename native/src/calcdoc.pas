@@ -115,6 +115,18 @@ begin
  Result+=');'+#10+
  'let row = none;'+#10+
  'for step in steps {'+#10+
+ '  if measure(math.equation(block: false, step)).width > size.width {'+#10+
+ '    if row != none { align(left, math.equation(block: true, row)); row = none }'+#10+
+ '    block(width: size.width)['+#10+
+ '      #show math.frac: it => context {'+#10+
+ '        if measure(math.equation(block: false, math.display(it))).width > size.width - measure(h(2em)).width {'+#10+
+ '          math.lr(sym.paren.l + it.num + sym.paren.r) + math.thin + sym.div + math.thin + math.lr(sym.paren.l + it.denom + sym.paren.r)'+#10+
+ '        } else { it }'+#10+
+ '      }'+#10+
+ '      #math.equation(block: false, math.display(step))'+#10+
+ '    ]'+#10+
+ '    continue'+#10+
+ '  }'+#10+
  '  let candidate = if row == none { step } else { row + h(0.4em) + step };'+#10+
  '  if row != none and measure(math.equation(block: false, candidate)).width > size.width {'+#10+
  '    align(left, math.equation(block: true, row)); row = step;'+#10+

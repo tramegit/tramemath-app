@@ -1,86 +1,87 @@
 program TestPlotSettingsGUI;
 {$mode objfpc}{$H+}
-uses cthreads, Interfaces, Forms, Classes, SysUtils, Controls, Graphics, StdCtrls, ExtCtrls, SynEdit, MainForm, PlotSettingsDialog, PlotSyntax;
-type
- TRunner=class
-  Window:TCalcForm; Timer,DialogTimer:TTimer; Started:QWord; Stage,Pass:Integer; Original,UpdatedSource:string;
-  procedure Tick(Sender:TObject);
-  procedure DialogTick(Sender:TObject);
+uses cthreads,Interfaces,Forms,Controls,Classes,SysUtils,StdCtrls,ExtCtrls,Graphics,Grids,
+ MainForm,DarkControls,SynEdit,PlotEditorDialog,PlotDataDialog,CalcDoc,PlotWorkspace,CalcCore;
+type TRunner=class
+ Window:TCalcForm; MainTimer,DialogTimer,DataTimer:TTimer; Started:QWord; Stage:Integer; Editor:TSynEdit; PlotButton:TDarkCommand;
+ Original,FirstApplied,SecondApplied:string;
+ procedure DriveData(Sender:TObject);
+ procedure Visit(C:TControl); procedure Tick(Sender:TObject); procedure DriveDialog(Sender:TObject);
  end;
-var Runner:TRunner; Failed:Boolean=False; Checks:Integer;
-procedure Check(Value:Boolean; const Name:string);
-begin Inc(Checks); if not Value then raise Exception.Create('FAILED: '+Name) end;
-procedure TRunner.DialogTick(Sender:TObject);
-var I,J:Integer; D:TPlotSettingsDialog; Apply:TButton; B:TBitmap; PNG:TPortableNetworkGraphic;
+var R:TRunner; L:TStringList; Root:string; Failed:Boolean;
+procedure Check(B:Boolean; const Msg:string);
+begin if not B then raise Exception.Create(Msg) end;
+procedure TRunner.Visit(C:TControl);
+var I:Integer;
 begin
- for I:=0 to Screen.FormCount-1 do if Screen.Forms[I] is TPlotSettingsDialog then begin
- DialogTimer.Enabled:=False; D:=TPlotSettingsDialog(Screen.Forms[I]);
- Check(D.Caption='Plot Settings','English dialog title'); Check(D.GraphCombo.Items.Count=2,'two available graphs'); Check(D.SeriesCombo.Items.Count=2,'plot plus overlay');
- if Pass=1 then begin D.TitleEdit.Text:='Cancelled edit'; D.ModalResult:=mrCancel; Exit end;
- D.TitleEdit.Text:='Configured "first", 50%'; D.XLabelEdit.Text:='Depth [ m ]'; D.YLabelEdit.Text:='Moment [ kN.m ]'; D.GridCheck.Checked:=True;
- D.ColorCombo.ItemIndex:=D.ColorCombo.Items.IndexOf('black'); D.StyleCombo.ItemIndex:=D.StyleCombo.Items.IndexOf(':'); D.WidthEdit.Text:='2.5';
- D.SeriesCombo.ItemIndex:=1; D.SeriesCombo.OnChange(D.SeriesCombo);
- D.ColorCombo.ItemIndex:=D.ColorCombo.Items.IndexOf('magenta'); D.StyleCombo.ItemIndex:=D.StyleCombo.Items.IndexOf('-.'); D.WidthEdit.Text:='1';
- D.GraphCombo.ItemIndex:=1; D.GraphCombo.OnChange(D.GraphCombo); D.TitleEdit.Text:='Second edited';
- D.GraphCombo.ItemIndex:=0; D.GraphCombo.OnChange(D.GraphCombo); Check(D.TitleEdit.Text='Configured "first", 50%','edits retained across graph selection');
- Apply:=nil; for J:=0 to D.ControlCount-1 do if (D.Controls[J] is TButton) and (D.Controls[J].Caption='Apply') then Apply:=TButton(D.Controls[J]); Check(Apply<>nil,'Apply button');
- D.WidthEdit.Text:='0'; Apply.Click; Check(D.ModalResult=mrNone,'invalid width does not close dialog');
- D.WidthEdit.Text:='2.5'; D.SeriesCombo.ItemIndex:=1; D.SeriesCombo.OnChange(D.SeriesCombo); D.SeriesCombo.ItemIndex:=0; D.SeriesCombo.OnChange(D.SeriesCombo);
- Check(D.DataEdit.ReadOnly,'data expressions preserved');
- D.Invalidate; Application.ProcessMessages; D.Repaint; B:=D.GetFormImage; PNG:=TPortableNetworkGraphic.Create;
- try PNG.Assign(B); PNG.SaveToFile('/tmp/tramemath-plot-settings-dialog.png') finally PNG.Free; B.Free end;
- Apply.Click; Exit;
- end;
+ if C is TSynEdit then Editor:=TSynEdit(C);
+ if (C is TDarkCommand) and (C.Caption='Plot Editor') then PlotButton:=TDarkCommand(C);
+ if C is TWinControl then for I:=0 to TWinControl(C).ControlCount-1 do Visit(TWinControl(C).Controls[I]);
 end;
 procedure TRunner.Tick(Sender:TObject);
-var Editor:TSynEdit; Settings,SaveButton,CloseButton:TDarkCommand; Ready:Boolean; L:TStringList; Model:TPlotSource; G:TPlotSettings; Item:TPlotSeriesSettings;
- B:TBitmap; PNG:TPortableNetworkGraphic;
- procedure Visit(C:TControl);
- var I:Integer;
- begin
- if C is TSynEdit then Editor:=TSynEdit(C);
- if (C is TLabel) and (Pos('Preview updated',C.Caption)=1) then Ready:=True;
- if C is TDarkCommand then case C.Caption of 'Plot Settings':Settings:=TDarkCommand(C); 'Save':SaveButton:=TDarkCommand(C); 'Close':CloseButton:=TDarkCommand(C) end;
- if C is TWinControl then for I:=0 to TWinControl(C).ControlCount-1 do Visit(TWinControl(C).Controls[I]);
- end;
 begin
+ if Stage<>0 then Exit;
  try
- if GetTickCount64-Started>40000 then raise Exception.Create('Plot settings GUI timed out');
- Ready:=False; Editor:=nil; Settings:=nil; SaveButton:=nil; CloseButton:=nil; Visit(Window); if not Ready then Exit; Timer.Enabled:=False;
- Check((Settings<>nil) and (Editor<>nil),'settings button available');
- if Stage=0 then begin
- Original:=Editor.Text; Editor.CaretXY:=Point(1,Editor.Lines.IndexOf('plot(x,y,"b-");')+1);
- Pass:=1; DialogTimer.Enabled:=True; Settings.Click; Check(Editor.Text=Original,'Cancel preserves source');
- Pass:=2; DialogTimer.Enabled:=True; Settings.Click; UpdatedSource:=Editor.Text; Check(UpdatedSource<>Original,'Apply updates source');
- Model:=TPlotSource.Create(Editor.Lines);
- try
- G:=TPlotSettings(Model.Graphs[0]); Item:=TPlotSeriesSettings(G.Series[0]);
- Check(G.TitleText='Configured "first", 50%','title persisted'); Check(G.Grid,'grid persisted'); Check(G.XLabel='Depth [ m ]','x label persisted'); Check(G.YLabel='Moment [ kN.m ]','y label persisted');
- Check((Item.Color='black') and (Item.Style=':') and (Item.Width='2.5'),'main series style');
- Item:=TPlotSeriesSettings(G.Series[1]); Check((Item.Color='magenta') and (Item.Style='-.') and (Item.Width='1'),'overlay style');
- Check(Pos('[1 1]',Item.OtherOptions)>0,'overlay data unchanged'); Check(TPlotSettings(Model.Graphs[1]).TitleText='Second edited','second graph edit retained'); Check(not TPlotSettings(Model.Graphs[1]).Grid,'second graph grid unaffected');
- finally Model.Free end;
- Editor.Undo; Check(Editor.Text=Original,'one Undo restores original source'); Editor.Redo; Check(Editor.Text=UpdatedSource,'Redo restores settings');
- SaveButton.Click; L:=TStringList.Create;
- try L.LoadFromFile(IncludeTrailingPathDelimiter(ParamStr(1))+'a.calc'); Check(L.Text=UpdatedSource,'settings saved in calculation file') finally L.Free end;
- Stage:=1; Timer.Enabled:=True;
- end else begin
- Window.Invalidate; Application.ProcessMessages; Window.Repaint; B:=Window.GetFormImage; PNG:=TPortableNetworkGraphic.Create;
- try PNG.Assign(B); PNG.SaveToFile('/tmp/tramemath-plot-settings-ui.png') finally PNG.Free; B.Free end;
- WriteLn(Checks,' plot settings GUI checks passed: cancel/apply, multiple graphs and series, width validation, preserved data, undo/redo, save and Typst preview.'); CloseButton.Click;
- end;
- except on E:Exception do begin Timer.Enabled:=False; WriteLn(StdErr,E.Message); Failed:=True; Application.Terminate end end;
+ Visit(Window); Check((Editor<>nil) and (PlotButton<>nil),'Main Plot Editor button missing'); Original:=Editor.Text;
+ TCheckBox(Window.FindComponent('AutomaticCalculation')).Checked:=False;
+ Editor.LogicalCaretXY:=Point(1,Editor.Lines.Count-1); Stage:=1; DialogTimer.Enabled:=True; MainTimer.Enabled:=False; PlotButton.Click;
+ Check(Stage=7,'Dialog test did not finish; stage='+IntToStr(Stage)); Check(Editor.Text=SecondApplied,'Cancel changed the last applied worksheet');
+ DialogTimer.Enabled:=False; WriteLn('Main Plot Editor GUI passed: new vector grid, units/descriptions, source insertion, parameter function rebinding, Apply, single-step Undo/Redo, and Cancel.'); Application.Terminate;
+ except on E:Exception do begin Failed:=True; WriteLn(StdErr,E.Message); Application.Terminate end end;
 end;
-var Fixture:TStringList;
+procedure TRunner.DriveData(Sender:TObject);
+var D:TPlotDataDialog; I:Integer; G:TStringGrid;
 begin
- if (ParamCount<>1) or (Copy(ExpandFileName(ParamStr(1)),1,5)<>'/tmp/') then Halt(2);
- ForceDirectories(ParamStr(1)); Fixture:=TStringList.Create;
+ if Stage<>2 then Exit; D:=nil;
+ for I:=0 to Screen.FormCount-1 do if Screen.Forms[I] is TPlotDataDialog then D:=TPlotDataDialog(Screen.Forms[I]);
+ if D=nil then Exit;
+ TEdit(D.FindComponent('DataName')).Text:='new_forces'; TEdit(D.FindComponent('DataUnit')).Text:='kN'; TEdit(D.FindComponent('DataDescription')).Text:='Grid data description';
+ G:=TStringGrid(D.FindComponent('DataGrid')); G.Cells[1,1]:='2'; G.Cells[2,1]:='3'; G.Cells[3,1]:='4'; Stage:=3;
+ for I:=0 to D.ComponentCount-1 do if (D.Components[I] is TButton) and (TButton(D.Components[I]).Name='DataAccept') then TButton(D.Components[I]).Click;
+end;
+procedure TRunner.DriveDialog(Sender:TObject);
+var D:TPlotEditorDialog; DataDialog:TPlotDataDialog; A,B:TButton; I:Integer; Grid:TStringGrid; Commands,Rendered:string; Context:IPlotContext; Value:TQuantity;
+ procedure Field(const Name,Value:string);
+ begin TEdit(D.FindComponent(Name)).Text:=Value end;
+begin
  try
- Fixture.Text:='---'+LineEnding+'title: Symbols and plot settings'+LineEnding+'---'+LineEnding+'# Calculation'+LineEnding+'>>'+LineEnding+'A_min=2 %m^2%Area'+LineEnding+'F_1=10 %kN%Force'+LineEnding+'sigma_adm=F_1/A_min %kPa%Stress'+LineEnding+'theta=30 %Angle'+LineEnding+'x=linspace(0,2,21);'+LineEnding+'y=x.^2;'+LineEnding+'plot(x,y,"b-");'+LineEnding+'grid off;'+LineEnding+'line("xdata",[1 1],"ydata",[0 4],"color","red");'+LineEnding+'title("First");'+LineEnding+'plot(x,y,"g--");'+LineEnding+'title("Second");'+LineEnding+'<<'+LineEnding;
- Fixture.SaveToFile(IncludeTrailingPathDelimiter(ParamStr(1))+'a.calc');
- finally Fixture.Free end;
- Application.Initialize; Runner:=TRunner.Create; Application.CreateForm(TCalcForm,Runner.Window); Runner.Window.Show;
- Runner.Timer:=TTimer.Create(nil); Runner.Timer.Interval:=200; Runner.Timer.OnTimer:=@Runner.Tick;
- Runner.DialogTimer:=TTimer.Create(nil); Runner.DialogTimer.Interval:=100; Runner.DialogTimer.Enabled:=False; Runner.DialogTimer.OnTimer:=@Runner.DialogTick;
- Runner.Started:=GetTickCount64; Application.Run; Runner.Timer.Free; Runner.DialogTimer.Free; Runner.Free; if Failed then Halt(1);
+ if GetTickCount64-Started>60000 then raise Exception.Create('Main plot dialog timed out');
+ D:=nil; DataDialog:=nil;
+ for I:=0 to Screen.FormCount-1 do begin if Screen.Forms[I] is TPlotEditorDialog then D:=TPlotEditorDialog(Screen.Forms[I]); if Screen.Forms[I] is TPlotDataDialog then DataDialog:=TPlotDataDialog(Screen.Forms[I]) end;
+ if D=nil then Exit;
+ if (Stage=2) and (DataDialog<>nil) then begin
+ TEdit(DataDialog.FindComponent('DataName')).Text:='new_forces'; TEdit(DataDialog.FindComponent('DataUnit')).Text:='kN'; TEdit(DataDialog.FindComponent('DataDescription')).Text:='Grid data description';
+ Grid:=TStringGrid(DataDialog.FindComponent('DataGrid')); Grid.Cells[1,1]:='2'; Grid.Cells[2,1]:='3'; Grid.Cells[3,1]:='4';
+ Stage:=3; for I:=0 to DataDialog.ComponentCount-1 do if (DataDialog.Components[I] is TButton) and (TButton(DataDialog.Components[I]).Name='DataAccept') then TButton(DataDialog.Components[I]).Click; Exit;
+ end;
+ A:=TButton(D.FindComponent('ApplyPlot'));  if (A=nil) or not A.Enabled then begin if TLabel(D.FindComponent('PlotStatus')).Font.Color=clMaroon then raise Exception.Create(TLabel(D.FindComponent('PlotStatus')).Caption); Exit end;
+ Check((A.Left>=0) and (A.Left+A.Width<=A.Parent.ClientWidth),'Apply button outside dialog');
+ case Stage of
+ 1:begin Stage:=2; for I:=0 to D.ComponentCount-1 do if (D.Components[I] is TButton) and (TButton(D.Components[I]).Caption='New Data') then begin TButton(D.Components[I]).Click; Break end end;
+ 3:begin Field('PlotArguments','x, new_forces'); Field('PlotTitle','Grid verification'); Stage:=4 end;
+ 4:begin
+ A.Click; FirstApplied:=Editor.Text; Check(Pos('Grid data description',FirstApplied)>0,'Grid description not saved'); Check(Pos('kN',FirstApplied)>0,'Grid units not saved');
+ Editor.Undo; Check(Editor.Text=Original,'Apply is not one Undo operation'); Editor.Redo; Check(Editor.Text=FirstApplied,'Redo failed');
+ Field('PlotParameterName','k'); Field('PlotParameterMin','0'); Field('PlotParameterMax','5'); Field('PlotParameterStep','0.5'); Field('PlotParameterValue','3');
+ for I:=0 to D.ComponentCount-1 do if (D.Components[I] is TButton) and (TButton(D.Components[I]).Caption='Add / Update Parameter') then TButton(D.Components[I]).Click;
+ TComboBox(D.FindComponent('PlotType')).ItemIndex:=13; TComboBox(D.FindComponent('PlotType')).OnChange(D.FindComponent('PlotType')); Field('PlotArguments','f, [0 2]'); Stage:=5;
+ end;
+ 5:begin
+ Commands:=TMemo(D.FindComponent('PlotCommands')).Text; Check(Pos('% @plot-function: f',Commands)>0,'Function was not rebound to slider values');
+ A.Click; SecondApplied:=Editor.Text; Check(Pos('% @plot-parameter: k',SecondApplied)>0,'Parameter configuration not saved');
+ Context:=TPlotContext.Create(SecondApplied,SecondApplied,Root+'/a.calc',nil); Value:=Context.Engine.Eval('f(2)'); Check(Abs(Value.V-6)<1e-10,'Saved graph does not use k=3'); Context:=nil;
+ Editor.Undo; Check(Editor.Text=FirstApplied,'Second Apply is not one Undo operation'); Editor.Redo; Check(Editor.Text=SecondApplied,'Second Redo failed');
+ Field('PlotTitle','Discard this title'); Stage:=7; D.ModalResult:=mrCancel;
+ end;
+ end;
+ except on E:Exception do begin Failed:=True; DialogTimer.Enabled:=False; WriteLn(StdErr,E.Message); if D<>nil then D.ModalResult:=mrCancel; Application.Terminate end end;
+end;
+begin
+ Root:=ExpandFileName(ParamStr(1)); if Copy(Root,1,5)<>'/tmp/' then Halt(2); ForceDirectories(Root);
+ L:=TStringList.Create; try L.Text:='>> hidden'+#10+'x=[0 1 2];'+#10+'k=2;'+#10+'f=@(t) k*t;'+#10+'<<'+#10+'>>'+#10+'plot(x,x);'+#10+'<<'+#10+'Text below'+#10; L.SaveToFile(Root+'/a.calc') finally L.Free end;
+ Application.Initialize; R:=TRunner.Create; Application.CreateForm(TCalcForm,R.Window); R.Window.Show; R.Started:=GetTickCount64;
+ R.MainTimer:=TTimer.Create(nil); R.MainTimer.Interval:=100; R.MainTimer.OnTimer:=@R.Tick;
+ R.DialogTimer:=TTimer.Create(nil); R.DialogTimer.Enabled:=False; R.DialogTimer.Interval:=150; R.DialogTimer.OnTimer:=@R.DriveDialog;
+ R.DataTimer:=TTimer.Create(nil); R.DataTimer.Interval:=100; R.DataTimer.OnTimer:=@R.DriveData;
+ Application.Run; R.DataTimer.Free; R.MainTimer.Free; R.DialogTimer.Free; R.Window.Free; R.Free; if Failed then Halt(1);
 end.

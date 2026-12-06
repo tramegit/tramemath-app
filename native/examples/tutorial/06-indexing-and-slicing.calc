@@ -1,0 +1,30 @@
+---
+title: "Indices and slices"
+---
+
+**Goal:** Read and assign array elements using one-based indices.
+
+**Do this:** Try v(2:5), A(:,1), A(1,:) and an end-based slice.
+
+**Starting result / behaviour:** Selections keep physical units; indexed assignment updates the selected elements.
+
+@line
+
+>>
+v = [10 20 30 40 50 60] % kN % Loads
+A = [1 2 3;4 5 6;7 8 9] % m % Length matrix
+second = v(2) % kN % Indices start at one
+window = v(2:5) % kN % Consecutive entries
+alternating = v(1:2:end) % kN % Every second entry
+reversed = v(end:-1:1) % kN % Descending range
+first_column = A(:,1) % m % Column selection
+first_row = A(1,:) % m % Row selection
+block = A(1:2,2:end) % m % Submatrix
+linear = A(2:5) % m % Column-major linear order
+flattened = A(:) % m % All entries as a column
+chosen = A([3 1],[2 1]) % m % Explicit index vectors
+copy = A;
+copy(:,1) = [10;20;30] % cm % Replace a column
+copy(1,:) = 0 % m % Scalar broadcast assignment
+result = copy % m % The original A remains unchanged
+<<

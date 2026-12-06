@@ -93,7 +93,7 @@ begin
  Inc(Position); while (Position<=Length(Line)) and (Line[Position] in ['a'..'z','A'..'Z','0'..'9','_']) do Inc(Position);
  TokenText:=Copy(Line,Start,Position-Start);
  if (BlockHeader and ((TokenText='hidden') or (TokenText='size'))) or
- AnsiMatchStr(TokenText,['if','elseif','else','end','endif','for','endfor','while','endwhile','function','endfunction','return','break','continue','disp','printf','fprintf','polyout','include','true','false','plot','fill','figure','line','grid','hold','title','xlabel','ylabel','on','off']) then Kind:=ctKeyword
+ AnsiMatchStr(TokenText,['if','elseif','else','end','endif','for','endfor','while','endwhile','function','endfunction','return','break','continue','disp','printf','fprintf','polyout','include','true','false','plot','scatter','stem','stairs','bar','barh','area','hist','errorbar','semilogx','semilogy','loglog','fplot','tmparametric','polar','imagesc','contour','legend','xlim','ylim','xunit','yunit','xscale','yscale','axis','plotsize','colorbar','fill','figure','line','grid','hold','title','xlabel','ylabel','on','off']) then Kind:=ctKeyword
  else if (Position<=Length(Line)) and (Line[Position]='(') then Kind:=ctKeyword
  else if IsUnitName(TokenText) or (PercentCount=1) then Kind:=ctUnit;
  Exit end;

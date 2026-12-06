@@ -1,6 +1,15 @@
 ---
 title: "Tables, captions and parallel content"
 ---
+
+**Goal:** Build tables, resize columns and place calculations side by side.
+
+**Do this:** Place the cursor near the table; choose Table; resize a column; save or update a template.
+
+**Starting result / behaviour:** Column widths and fixed rows/columns are stored in the .calc source.
+
+@line
+
 # Editable Markdown table
 | Quantity | Value | Notes |
 | :--- | ---: | :--- |

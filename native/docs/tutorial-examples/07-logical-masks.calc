@@ -1,3 +1,15 @@
+---
+title: "Logical selection"
+---
+
+**Goal:** Select values by a dimensional comparison.
+
+**Do this:** Change a threshold in v(v > 0) or A(A > 10kN).
+
+**Starting result / behaviour:** Only matching elements are returned; incompatible threshold units are rejected.
+
+@line
+
 >>
 v = [-5 0 2 8 -1] % kN % Loads
 A = [5 20 10;30 0 40] % kN % Matrix of loads

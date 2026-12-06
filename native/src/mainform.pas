@@ -81,6 +81,7 @@ type
  procedure FileActionRequested(Sender:TObject; const Path,ActionName:string);
  procedure ImageSizeClick(Sender:TObject);
  procedure PlotSettingsClick(Sender:TObject);
+ procedure PlotEditorApplied(Sender:TObject);
  procedure TableClick(Sender:TObject);
  procedure SidebarResized(Sender:TObject);
  procedure InsertCatalogFunction(Sender:TObject; Entry:TFunctionEntry);
@@ -109,7 +110,7 @@ type
  end;
 implementation
 {$R ../assets/tramemath.res}
-uses Math, CalcMetadata, MetadataDialog, DocumentOptions, OptionsDialog, ClipboardImages, ImageSyntax, ImageSizeDialog, Buttons, PlotSyntax, PlotSettingsDialog, TableSyntax,TableDialog,WorkspaceFiles,CalculationFiles, ImportFileDialog, AppPaths, LCLIntf,OfficeExport,AboutDialog;
+uses Math, CalcMetadata, MetadataDialog, DocumentOptions, OptionsDialog, ClipboardImages, ImageSyntax, ImageSizeDialog, Buttons,PlotEditorDialog, TableSyntax,TableDialog,WorkspaceFiles,CalculationFiles, ImportFileDialog, AppPaths, LCLIntf,OfficeExport,AboutDialog;
 constructor TPreviewPage.Create(AOwner:TComponent);
 begin inherited; Picture:=TPicture.Create end;
 destructor TPreviewPage.Destroy;
@@ -164,13 +165,13 @@ var OptionIndex:Integer; Toolbar,ZoomBar,ClosingCommands:TFlowPanel; ButtonParen
  if Control is TWinControl then for I:=0 to TWinControl(Control).ControlCount-1 do ClearPanelCaptions(TWinControl(Control).Controls[I]);
  end;
 begin
- inherited CreateNew(AOwner); Icon.Assign(Application.Icon); Caption:='TrameMath — Pascal + Typst'; Width:=1440; Height:=900; Position:=poScreenCenter; Constraints.MinWidth:=1200; Constraints.MinHeight:=600; Color:=clBtnFace; Font.Color:=clWindowText; Font.Name:='DejaVu Sans'; Font.Size:=10;
+ inherited CreateNew(AOwner); Icon.Assign(Application.Icon); Caption:='TRAME Math — Calculation workspace'; Width:=1440; Height:=900; Position:=poScreenCenter; Constraints.MinWidth:=1200; Constraints.MinHeight:=600; Color:=clBtnFace; Font.Color:=clWindowText; Font.Name:='DejaVu Sans'; Font.Size:=10;
  Canvas.Font.Assign(Font);
  Toolbar:=TFlowPanel.Create(Self); Toolbar.Name:='MainToolbar'; Toolbar.Parent:=Self; Toolbar.Align:=alTop; Toolbar.Height:=48; Toolbar.AutoSize:=True; Toolbar.AutoWrap:=True; Toolbar.BevelOuter:=bvNone; Toolbar.Color:=clBtnFace;
  Toolbar.BorderSpacing.Left:=6; Toolbar.BorderSpacing.Right:=6; Toolbar.BorderSpacing.Top:=3;
  ButtonParent:=Toolbar;
  Button('Folder…',0,@FolderClick,'Choose a workspace folder'); Button('New .calc',1,@NewClick,'Create a calculation in the workspace'); Button('Options',21,@DocumentOptionsClick,'Configure page margins, headers, footers and document fonts'); Button('Save',2,@SaveClick,'Save the current calculation (Ctrl+S)'); Button('Save as…',20,@SaveAsClick,'Save under another name or folder with associated images (Ctrl+Shift+S)'); Separator;
- Button('Paste Image',18,@PasteImageClick,'Save a clipboard image and insert its reference'); Button('Image Size',17,@ImageSizeClick,'Adjust the width of the image at the cursor'); Button('Plot Settings',8,@PlotSettingsClick,'Configure the graph nearest the cursor'); Separator;
+ Button('Paste Image',18,@PasteImageClick,'Save a clipboard image and insert its reference'); Button('Image Size',17,@ImageSizeClick,'Adjust the width of the image at the cursor'); Button('Plot Editor',8,@PlotSettingsClick,'Create or edit 2D plots using worksheet data and functions'); Separator;
  Button('Table',19,@TableClick,'Create or edit the Markdown table nearest the cursor');
  Button('Render',3,@RenderClick,'Recalculate and update the preview (Ctrl+Enter)'); Button('Export…',4,@ExportClick,'Export PDF, editable Word DOCX or OpenDocument ODT'); ExportButton:=B;
  ExportMenu:=TPopupMenu.Create(Self); ExportMenu.Name:='ExportFormats';
@@ -255,6 +256,8 @@ begin
  Workspace:=IncludeTrailingPathDelimiter(Workspace); ScanFiles;
  if InitialFile<>'' then OpenFile(InitialFile) else if Browser.FirstCalcFile<>'' then OpenFile(Browser.FirstCalcFile);
  if CurrentFile=SavedState.CurrentFile then begin RequestedPage:=SavedState.Page; Editor.LogicalCaretXY:=Point(SavedState.CaretX,Min(SavedState.CaretY,Max(1,Editor.Lines.Count))); Editor.TopLine:=SavedState.TopLine; UpdatePageControls end;
+ // Restoring a caret inside the front matter can reopen its fold.
+ FoldSettings(nil);
 end;
 destructor TCalcForm.Destroy;
 begin if Assigned(OfficeJob) then begin OfficeJob.OnTerminate:=nil; OfficeJob.FreeOnTerminate:=False; OfficeJob.Terminate; OfficeJob.WaitFor; FreeAndNil(OfficeJob) end; if Assigned(Job) then begin Job.OnTerminate:=nil; Job.FreeOnTerminate:=False; Job.Terminate; Job.WaitFor; FreeAndNil(Job) end; FreeAndNil(Compiler); if LastPreviewDir<>'' then DeleteDirectory(LastPreviewDir,False); FreeAndNil(Regions); inherited end;
@@ -282,6 +285,9 @@ begin
  if Copy(Header,1,3)=#$EF#$BB#$BF then Delete(Header,1,3);
  if Header<>'---' then Exit;
  for I:=1 to Editor.Lines.Count-1 do if Trim(Editor.Lines[I])='---' then begin
+ // Startup can reach this point before SynEdit's first paint/idle scan.
+ // Scan pending changes only, so metadata folds are available immediately.
+ Syntax.ScanRanges;
  if Editor.LogicalCaretXY.Y<=I+1 then Editor.LogicalCaretXY:=Point(1,1);
  Editor.FoldAll; Exit;
  end;
@@ -536,29 +542,22 @@ begin
  end;
 end;
 procedure TCalcForm.PlotSettingsClick(Sender:TObject);
-var Model:TPlotSource; D:TPlotSettingsDialog; PlotUpdatedSource:string; Caret:TPoint; TopRow:Integer;
+var D:TPlotEditorDialog;
 begin
- Model:=nil; D:=nil;
- try
- try
- Model:=TPlotSource.Create(Editor.Lines);
- if Model.Graphs.Count=0 then begin MessageDlg('Add a plot(...) or line(...) command inside a multiline >> ... << calculation block first.',mtInformation,[mbOK],0); Exit end;
- D:=TPlotSettingsDialog.Create(Self); D.LoadSource(Model,Editor.CaretY-1);
- if D.ShowModal=mrOK then begin
- PlotUpdatedSource:=D.UpdatedSource;
- if PlotUpdatedSource<>Editor.Text then begin
- Caret:=Editor.LogicalCaretXY; TopRow:=Editor.TopLine; Editor.BeginUndoBlock;
- try
- Editor.SelectAll; Editor.SelText:=PlotUpdatedSource;
- Caret.Y:=EnsureRange(Caret.Y,1,Editor.Lines.Count); Caret.X:=EnsureRange(Caret.X,1,Length(Editor.Lines[Caret.Y-1])+1);
- Editor.LogicalCaretXY:=Caret; Editor.TopLine:=TopRow;
- finally Editor.EndUndoBlock end;
- end;
- Editor.SetFocus;
- end;
- except on E:Exception do MessageDlg('Could not edit plot settings: '+E.Message,mtError,[mbOK],0) end;
- finally D.Free; Model.Free end;
+ D:=TPlotEditorDialog.Create(Self);
+ try D.LoadDocument(Editor.Text,CurrentFile,Editor.LogicalCaretXY.Y-1); D.OnApply:=@PlotEditorApplied; D.ShowModal;
+ finally D.Free end;
 end;
+procedure TCalcForm.PlotEditorApplied(Sender:TObject);
+var PlotSourceText:string; Caret:TPoint; TopRow:Integer;
+begin
+ PlotSourceText:=TPlotEditorDialog(Sender).UpdatedSource; if PlotSourceText=Editor.Text then Exit;
+ Caret:=Editor.LogicalCaretXY; TopRow:=Editor.TopLine; Editor.BeginUndoBlock;
+ try Editor.SelectAll; Editor.SelText:=PlotSourceText; Caret.Y:=EnsureRange(Caret.Y,1,Editor.Lines.Count); Caret.X:=EnsureRange(Caret.X,1,Length(Editor.Lines[Caret.Y-1])+1); Editor.LogicalCaretXY:=Caret; Editor.TopLine:=TopRow;
+ finally Editor.EndUndoBlock end;
+ UpdateEditorRegions(nil); ScheduleRender;
+end;
+
 procedure TCalcForm.TableClick(Sender:TObject);
 var Table:TMarkdownTable; D:TTableDialog; TableSource:string; FirstLine,LastLine:Integer; Caret:TPoint;
 begin
@@ -710,7 +709,7 @@ begin
  if Confirmation<>mrYes then Exit;
  if IsFolder then begin if not RemoveDir(Path) then raise Exception.Create('Could not delete the folder.') end else if not DeleteFile(Path) then raise Exception.Create('Could not delete the file.');
  if IsCalculation and IsCurrent then begin
- FLoading:=True; try Editor.Clear; CurrentFile:=''; Dirty:=False; Inc(Revision); LastPDF:=''; RequestedPage:=1; ClearPreview; Caption:='TrameMath — Pascal + Typst' finally FLoading:=False end;
+ FLoading:=True; try Editor.Clear; CurrentFile:=''; Dirty:=False; Inc(Revision); LastPDF:=''; RequestedPage:=1; ClearPreview; Caption:='TRAME Math — Calculation workspace' finally FLoading:=False end;
  Timer.Enabled:=False; Status.Caption:='Calculation deleted. Open or create a document.';
  end else begin OptionsChanged(nil); Status.Caption:=Kind+' deleted — preview out of date' end;
  Browser.Refresh(ExtractFileDir(Path));

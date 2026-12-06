@@ -1,0 +1,34 @@
+---
+title: "Review, reuse and share"
+---
+
+**Goal:** Build a reviewable workflow and distinguish implemented tools from future work.
+
+**Do this:** Review the example utilisation, save inputs and assets, and choose an output format.
+
+**Starting result / behaviour:** The value of the project is its growing collection of reusable technical content.
+
+@line
+
+# A visible check
+>>
+resistance = 80 % kN % Available resistance
+load = 60 % kN % Applied load
+utilisation = load/resistance % Dimensionless utilisation
+if utilisation <= 1
+  disp("Within this worksheet's example limit");
+else
+  disp("Above this worksheet's example limit");
+endif
+<<
+# A repeatable review
+- Change one input and inspect the effect on equations and plots.
+- Keep assumptions and descriptions with their definitions.
+- Use Options to reuse report styles and Table to reuse templates.
+- Use the Functions tree to document and reuse named functions.
+- Export PDF for the rendered layout or DOCX/ODT for editable report equations.
+- Save the .calc and its images together for future recalculation.
+# What is supported today
+The desktop application runs calculations locally in Pascal. It supports a practical subset of MATLAB/Octave-style syntax; arbitrary external MATLAB/Octave programs and toolboxes are not guaranteed to run unchanged.
+# Planned directions
+3D plots, tablet/freehand sketches and parametric drawings tied to worksheet variables are future directions, not current tools in this release.

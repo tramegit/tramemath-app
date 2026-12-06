@@ -5,6 +5,15 @@ author: ""
 date: ""
 decimals: 3
 ---
+
+**Goal:** Review a converted worksheet, its images and conditionals.
+
+**Do this:** Import the neighbouring 15-smath-source.sm into a writable folder and compare the result.
+
+**Starting result / behaviour:** Review conversion notes and source assumptions; the imported .calc remains editable.
+
+@line
+
 SMath import example: beam moment
 
 >>

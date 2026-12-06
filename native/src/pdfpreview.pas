@@ -19,6 +19,7 @@ type
  TGError=record Domain:LongWord; Code:LongInt; Message:PChar end;
  PGError=^TGError;
 var
+ LibraryLock:TRTLCriticalSection; LibrariesReady:Boolean;
  Poppler,Cairo,GObject,GLib:TLibHandle;
  NewDocument:function(Data:Pointer; Length:LongInt; Password:PChar; Error:PPointer):Pointer; cdecl;
  PageCount:function(Document:Pointer):LongInt; cdecl;
@@ -41,7 +42,9 @@ var P:Pointer;
 begin P:=GetProcedureAddress(Handle,Name); if P=nil then raise Exception.Create('PDF preview library function missing: '+Name); Pointer(Target):=P end;
 procedure LoadLibraries;
 begin
- if Assigned(NewDocument) then Exit;
+ EnterCriticalSection(LibraryLock);
+ try
+ if LibrariesReady then Exit;
  Poppler:=LoadLibrary('libpoppler-glib.so.8'); Cairo:=LoadLibrary('libcairo.so.2');
  GObject:=LoadLibrary('libgobject-2.0.so.0'); GLib:=LoadLibrary('libglib-2.0.so.0');
  if (Poppler=NilHandle) or (Cairo=NilHandle) or (GObject=NilHandle) or (GLib=NilHandle) then
@@ -52,6 +55,8 @@ begin
  Bind(SurfaceCreate,Cairo,'cairo_image_surface_create'); Bind(SurfaceDestroy,Cairo,'cairo_surface_destroy'); Bind(SurfaceStatus,Cairo,'cairo_surface_status');
  Bind(ContextCreate,Cairo,'cairo_create'); Bind(ContextDestroy,Cairo,'cairo_destroy'); Bind(Scale,Cairo,'cairo_scale');
  Bind(SetRGB,Cairo,'cairo_set_source_rgb'); Bind(Paint,Cairo,'cairo_paint'); Bind(WritePNG,Cairo,'cairo_surface_write_to_png');
+ LibrariesReady:=True;
+ finally LeaveCriticalSection(LibraryLock) end;
 end;
 constructor TPDFPreview.Create(const FileName:string);
 var Data:TMemoryStream; Error:Pointer; Message:string;
@@ -92,4 +97,8 @@ begin
  finally SurfaceDestroy(Surface) end;
  finally Unref(P) end;
 end;
+initialization
+ InitCriticalSection(LibraryLock);
+finalization
+ DoneCriticalSection(LibraryLock);
 end.

@@ -1,6 +1,15 @@
 ---
 title: "Hidden calculations and proportional math sizes"
 ---
+
+**Goal:** Keep calculations active without printing their blocks.
+
+**Do this:** Compare a hidden block, a size-18 block and a hidden size-14 block.
+
+**Starting result / behaviour:** Hidden calculations still execute and still report errors. Descriptions scale with mathematics.
+
+@line
+
 % Outside calculation blocks, this entire comment line is not rendered.
 # Background calculations
 The following hidden block defines quantities without printing them.

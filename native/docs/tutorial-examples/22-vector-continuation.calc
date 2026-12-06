@@ -1,6 +1,15 @@
 ---
 title: "Long vectors across pages"
 ---
+
+**Goal:** Let a vector wrap between elements and continue across pages.
+
+**Do this:** Enable numerical substitution and compare the named and substituted vectors.
+
+**Starting result / behaviour:** Continuation pages repeat the vector name, units and the exact index range.
+
+@line
+
 # Data
 >> hidden
 LoadVector = 10001:11200 % kN % One thousand two hundred loads

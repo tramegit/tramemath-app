@@ -1,0 +1,7 @@
+TRAME Math is an open-source desktop workspace for readable, reproducible calculation reports. It brings Markdown-style writing, physical units and a practical subset of MATLAB/Octave-style mathematics and programming into editable plain-text .calc files.
+
+Developed by Paulo C. Ormonde for daily structural-engineering work at TRAMETOOLS, it connects assumptions, equations, images, tables and 2D plots in one document. Its lasting value is the technical content that can be collected, reviewed and reused for calculation reports, procedure documentation, research and teaching.
+
+Calculations run locally in Pascal. Typst produces the typeset PDF; Pandoc exports DOCX and ODT reports with editable equations. The native interface provides a Plot Editor, worksheet-data tools, reusable function categories, document styles, table templates and clipboard-image insertion. Landscape pages can also be used for presentation-style PDFs.
+
+TRAME Math is an evolving workflow project, not a complete MATLAB/Octave implementation. Planned directions include 3D plotting, tablet sketches and parametric drawings linked to calculation variables. The application source is MIT licensed; bundled third-party tools retain their own licences.

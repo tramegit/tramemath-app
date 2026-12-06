@@ -1,0 +1,41 @@
+---
+title: "Engineering calculation report"
+subtitle: "An editable cover in plain text"
+author: "Engineering team"
+date: "4 December 2026"
+project: "TrameMath tutorial"
+company: "Example engineering office"
+client: "Example client - report demonstration"
+revision: "A"
+language: en
+cover-image: "tramemath-logo.png"
+client-image: "beam.svg"
+---
+
+
+
+@cover
+
+**Goal:** Make a cover with company and client fields.
+
+**Do this:** Open Options > Document; enable Cover page, select language and add logos.
+
+**Starting result / behaviour:** The default contents title follows en/pt/es; a custom @summary title stays unchanged.
+
+@line
+
+@summary Project contents
+
+# Design inputs
+>> 
+span = 6 % m % Beam span
+load = 12 % kN/m % Uniform load
+<<
+
+# Results
+>>
+moment = load*span^2/8 % kN*m % Maximum bending moment
+<<
+
+@line
+This cover also adapts to Landscape. Choose Options > Document to change its fields and language.

@@ -19,7 +19,19 @@ footer-line-2: "Inputs and assumptions require independent review"
 footer-rule: true
 decimals: 3
 ---
+
+
+
 @cover
+
+**Goal:** Combine a cover, shared inputs, checks, tables and a plot.
+
+**Do this:** Edit the neighbouring report-data worksheet, save, render and export the main report.
+
+**Starting result / behaviour:** One set of source values drives the complete report and diagram.
+
+@line
+
 @summary Report contents
 >> include "24-report-data.calc" <<
 

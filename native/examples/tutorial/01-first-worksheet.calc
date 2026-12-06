@@ -1,0 +1,29 @@
+---
+title: First worksheet
+subtitle: A calculation you can inspect and share
+author: TrameMath user
+date: 2026-12-01
+---
+
+**Goal:** Define quantities, calculate an area and keep a result inside a sentence.
+
+**Do this:** Open this file; change length from 4 to 5; wait for the preview; Save.
+
+**Starting result / behaviour:** The starting area is 12 m^2. After the change it is 15 m^2.
+
+@line
+
+@summary
+
+# Inputs
+>>
+length = 4 % m % Room length
+width = 3 % m % Room width
+<<
+
+# Results
+>>
+area = length*width % m^2 % Floor area
+<<
+
+The area of the room is >> area % m^2 % <<.
