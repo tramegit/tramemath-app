@@ -53,6 +53,52 @@ begin
  Bits:=(Bits and QWord($7FFFFFFFFFFFFFFF)) or (SignBits and QWord($8000000000000000)); Move(Bits,Result.V,SizeOf(Bits));
  end;
 end;
+// Reduce along the first non-singleton dimension unless one is specified.
+// Row-major storage makes a column traversal stride by the number of columns.
+function ReduceArray(const Name:string; const Args:TQuantities):TQuantity;
+var A,Total,Term:TQuantity; R,C,Dim,Groups,Terms,Stride,Start,I,J:Integer;
+    LogicalResult,AllMode,Nonzero:Boolean;
+begin
+ A:=Args[0]; R:=Rows(A); C:=Cols(A);
+ AllMode:=Name='all'; LogicalResult:=AllMode or (Name='any');
+ if LogicalResult and not Compatible(A,Scalar(0)) then
+  raise Exception.Create(Name+' requires dimensionless values');
+ if Length(Args)=2 then Dim:=IntegerArgument(Args[1],Name+' dimension',1,High(Integer))
+ else if R=1 then Dim:=2 else Dim:=1;
+ // Octave treats dimensions beyond the stored axes as singletons.
+ if Dim>2 then begin
+  Groups:=R*C; Terms:=1; Stride:=1; Result:=ArrayValue(R,C)
+ end else if Dim=1 then begin
+  Groups:=C; Terms:=R; Stride:=C; Result:=ArrayValue(1,C)
+ end else begin
+  Groups:=R; Terms:=C; Stride:=1; Result:=ArrayValue(R,1)
+ end;
+ if (R=0) and (C=0) and (Length(Args)=1) then begin
+  Groups:=1; Terms:=0; Result:=ArrayValue(1,1)
+ end;
+ Result.D:=A.D; Result.IsLogical:=LogicalResult;
+ if (Name='mean') and (Terms=0) and (Groups>0) then
+  raise Exception.Create('mean of an empty dimension is undefined');
+ for I:=0 to Groups-1 do begin
+  if Dim=2 then Start:=I*C else Start:=I;
+  if LogicalResult then Total:=BooleanValue(AllMode)
+  else begin Total:=Scalar(0); Total.D:=A.D end;
+  for J:=0 to Terms-1 do begin
+   Term:=Element(A,Start+J*Stride);
+   if LogicalResult then begin
+    Nonzero:=(Term.V<>0) or (Term.Im<>0);
+    if Nonzero<>AllMode then begin Total:=BooleanValue(Nonzero); Break end
+   end else begin
+    Total.V+=Term.V; Total.Im+=Term.Im
+   end
+  end;
+  if Name='mean' then begin Total.V/=Terms; Total.Im/=Terms end;
+  Result.Items[I]:=Total
+ end;
+ if Groups=1 then Result:=Result.Items[0]
+end;
+
+{$I engineeringarrays.inc}
 function ArrayBuiltin(const Name:string; const Args:TQuantities; Count:Integer; out Output:TQuantities):Boolean;
 var A,B,Q,Value,Indices,Part:TQuantity; Order,Other:TIndexList; RawA,RawB,Eigenvalues,Vectors:TRealArray;
     R,C,N,I,K,Offset,Used,Lo,Hi,Mid:Integer; Found:Boolean;
@@ -61,12 +107,14 @@ var A,B,Q,Value,Indices,Part:TQuantity; Order,Other:TIndexList; RawA,RawB,Eigenv
  procedure Store(const V:TQuantity);
  begin SetLength(Output,Count); Output[0]:=V end;
 begin
+ if EngineeringBuiltin(Name,Args,Count,Output) then Exit(True);
  Result:=True; Output:=nil;
  for I:=0 to High(Args) do RequireNumeric(Args[I]);
  if AnsiMatchStr(Name,['zeros','ones','eye','sort','setdiff','eig','mod']) then for I:=0 to High(Args) do RequireReal(Args[I]);
  if (Name<>'sort') and (Name<>'eig') and (Name<>'setdiff') and (Count<>1) then
  begin Result:=False; Exit end;
  case Name of
+ 'sum','mean','any','all':begin Arity(1,2); Store(ReduceArray(Name,Args)) end;
  'mod':begin Arity(2,2); Store(QuantityModulo(Args[0],Args[1])) end;
  'zeros','ones','eye':begin
  Arity(1,2);

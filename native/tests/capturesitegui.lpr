@@ -22,7 +22,7 @@ begin
  for I:=0 to Main.ComponentCount-1 do begin
  C:=Main.Components[I];
  if C is TSynEdit then TSynEdit(C).Font.Size:=12;
- if (C is TCheckBox) and StartsStr('Show numerical substitution',TCheckBox(C).Caption) and ((Pos('06-arrays',ParamStr(1))>0) or (Pos('09-polynomials',ParamStr(1))>0)) then TCheckBox(C).Checked:=False;
+ if (C is TCheckBox) and (TCheckBox(C).Caption='Substitution') and ((Pos('06-arrays',ParamStr(1))>0) or (Pos('09-polynomials',ParamStr(1))>0)) then TCheckBox(C).Checked:=False;
  if (C is TCheckBox) and (TCheckBox(C).Caption='Hide document settings') then TCheckBox(C).Checked:=True;
  if (C is TButton) and (TButton(C).Caption='Fit Width') then TButton(C).Click;
  end;

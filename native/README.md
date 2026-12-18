@@ -1,6 +1,6 @@
 # TRAME Math native application
 
-Version 0.7.0. The repository README is the current project overview and build
+Version 0.9.0. The repository README is the current project overview and build
 reference. The illustrated guide is `docs/TrameMath-Tutorial.pdf`; its 34 guided,
 executable lessons are in `docs/tutorial-examples/` and `examples/tutorial/`.
 
@@ -31,7 +31,7 @@ third-party executables, private workspaces, personal styles and generated cache
 ## Reproduce the guide screenshots
 
 `tests/capturedocgui.lpr` captures actual application forms. Build its `.lpi` with
-Lazarus GTK2. Supply a copied tutorial workspace, `TRAMEMATH_DOC_SHOTS`, an isolated
+Lazarus Qt5. Supply a copied tutorial workspace, `TRAMEMATH_DOC_SHOTS`, an isolated
 `TRAMEMATH_STATE_FILE` and `TRAMEMATH_USER_STYLES`; run it with the copied
 `21-document-options.calc`. It never saves over the worksheet or a user profile.
 

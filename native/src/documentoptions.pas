@@ -6,6 +6,7 @@ type
  TDocumentStyle=(dsCoverTitle,dsCoverSubtitle,dsHeading1,dsHeading2,dsHeading3,dsBody,dsTableFixed,dsTableBody,dsHeader,dsFooter,dsMath,dsDescription);
  TFontOptions=record Font,Color:string; Size:Double end;
  TDocumentOptions=record
+  SummaryNumber:Boolean; SummaryStart:Integer;
   MarginTop,MarginBottom,MarginLeft,MarginRight:Double;
   HeaderLines:array[0..2] of string; FooterLines:array[0..1] of string;
   HeaderImage,HeaderImagePosition:string; HeaderImageWidth,HeaderImageHeight:Double;
@@ -46,7 +47,7 @@ end;
 function DefaultDocumentOptions:TDocumentOptions;
 var Style:TDocumentStyle;
 begin
- Result:=Default(TDocumentOptions); Result.MarginTop:=20; Result.MarginBottom:=20; Result.MarginLeft:=20; Result.MarginRight:=20;
+ Result:=Default(TDocumentOptions); Result.SummaryNumber:=True; Result.SummaryStart:=1; Result.MarginTop:=20; Result.MarginBottom:=20; Result.MarginLeft:=20; Result.MarginRight:=20;
  Result.HeaderImagePosition:='left'; Result.HeaderImageWidth:=30; Result.HeaderImageHeight:=12;
  for Style:=Low(TDocumentStyle) to High(TDocumentStyle) do begin Result.Styles[Style].Font:='DejaVu Sans'; Result.Styles[Style].Color:='#000000'; Result.Styles[Style].Size:=10 end;
  Result.Styles[dsCoverTitle].Size:=30; Result.Styles[dsCoverTitle].Color:='#183248';
@@ -60,7 +61,7 @@ end;
 function IsDocumentOptionKey(const Key:string):Boolean;
 var Style:TDocumentStyle; Base:string;
 begin
- Result:=AnsiMatchStr(Key,['margin-top','margin-bottom','margin-left','margin-right','header-line-1','header-line-2','header-line-3','footer-line-1','footer-line-2','header-image','header-image-position','header-image-width','header-image-height','header-rule','footer-rule']); if Result then Exit;
+ Result:=AnsiMatchStr(Key,['summary-number','summary-start','margin-top','margin-bottom','margin-left','margin-right','header-line-1','header-line-2','header-line-3','footer-line-1','footer-line-2','header-image','header-image-position','header-image-width','header-image-height','header-rule','footer-rule']); if Result then Exit;
  for Style:=Low(TDocumentStyle) to High(TDocumentStyle) do begin Base:='font-'+StyleKeys[Style]; if AnsiMatchStr(Key,[Base+'-family',Base+'-size',Base+'-color']) then Exit(True) end;
 end;
 procedure ValidateDocumentOptions(const Options:TDocumentOptions);
@@ -70,6 +71,7 @@ var Style:TDocumentStyle; I,J:Integer; Parts:TStringList;
  procedure SingleLine(const S,Name:string);
  begin if (Pos(#10,S)>0) or (Pos(#13,S)>0) or (Pos(#0,S)>0) then raise Exception.Create(Name+' must fit on one line.') end;
 begin
+ if Options.SummaryStart<1 then raise Exception.Create('Summary start must be at least 1.');
  Range(Options.MarginTop,0,90,'Top margin (mm)'); Range(Options.MarginBottom,0,90,'Bottom margin (mm)');
  Range(Options.MarginLeft,0,90,'Left margin (mm)'); Range(Options.MarginRight,0,90,'Right margin (mm)');
  if Options.MarginTop+Options.MarginBottom>180 then raise Exception.Create('Top and bottom margins must leave at least 30 mm for the document.');
@@ -102,8 +104,11 @@ begin
  try Lines.Text:=Header;
  for I:=0 to Lines.Count-1 do begin
  K:=Pos(':',Lines[I]); if K=0 then Continue; Key:=Trim(Copy(Lines[I],1,K-1)); if not IsDocumentOptionKey(Key) then Continue;
+ try
  if Seen.IndexOf(Key)>=0 then raise Exception.Create('Duplicate document option: '+Key); Seen.Add(Key); V:=Decode(Copy(Lines[I],K+1,MaxInt));
  case Key of
+ 'summary-number':Result.SummaryNumber:=BooleanValue;
+ 'summary-start':if not TryStrToInt(V,Result.SummaryStart) or (Result.SummaryStart<1) then raise Exception.Create('summary-start must be a positive integer.');
  'margin-top':Result.MarginTop:=Numeric; 'margin-bottom':Result.MarginBottom:=Numeric; 'margin-left':Result.MarginLeft:=Numeric; 'margin-right':Result.MarginRight:=Numeric;
  'header-line-1':Result.HeaderLines[0]:=V; 'header-line-2':Result.HeaderLines[1]:=V; 'header-line-3':Result.HeaderLines[2]:=V;
  'footer-line-1':Result.FooterLines[0]:=V; 'footer-line-2':Result.FooterLines[1]:=V;
@@ -114,6 +119,7 @@ begin
  if Key=Base+'-family' then Result.Styles[Style].Font:=V else if Key=Base+'-color' then Result.Styles[Style].Color:=LowerCase(V) else if Key=Base+'-size' then Result.Styles[Style].Size:=Numeric;
  end;
  end;
+ except on E:Exception do raise Exception.CreateFmt('Line %d: %s',[I+2,E.Message]) end;
  end;
  ValidateDocumentOptions(Result);
  finally Seen.Free; Lines.Free end;
@@ -126,6 +132,8 @@ begin
  ValidateDocumentOptions(Options); ReadMetadata(Source,M,Body,Header); Lines:=TStringList.Create;
  try Lines.Text:=Header;
  for I:=Lines.Count-1 downto 0 do begin K:=Pos(':',Lines[I]); Key:=Trim(Copy(Lines[I],1,K-1)); if (K>0) and IsDocumentOptionKey(Key) then Lines.Delete(I) end;
+ if not Options.SummaryNumber then Lines.Add('summary-number: false');
+ if Options.SummaryStart<>1 then Lines.Add('summary-start: '+IntToStr(Options.SummaryStart));
  Lines.Add('margin-top: '+Number(Options.MarginTop)); Lines.Add('margin-bottom: '+Number(Options.MarginBottom)); Lines.Add('margin-left: '+Number(Options.MarginLeft)); Lines.Add('margin-right: '+Number(Options.MarginRight));
  for I:=0 to 2 do TextField('header-line-'+IntToStr(I+1),Options.HeaderLines[I]);
  for I:=0 to 1 do TextField('footer-line-'+IntToStr(I+1),Options.FooterLines[I]);

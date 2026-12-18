@@ -1,7 +1,7 @@
 program TestSaveAsGUI;
 {$mode objfpc}{$H+}
 uses cthreads,Interfaces,Forms,Classes,SysUtils,Controls,StdCtrls,ExtCtrls,Graphics,
- Dialogs,StrUtils,SynEdit,MainForm,WorkspaceBrowser,Spin,LCLType,FileUtil,gtk2;
+ Dialogs,StrUtils,SynEdit,MainForm,WorkspaceBrowser,Spin,LCLType,FileUtil,Qt5,QtWidgets;
 type
  TRunner=class
  Window:TCalcForm; Timer,DialogTimer:TTimer; Started:QWord; Stage:Integer; Ready,DialogPrepared,Running:Boolean;
@@ -32,16 +32,18 @@ begin
  if C is TWinControl then for I:=0 to TWinControl(C).ControlCount-1 do Visit(TWinControl(C).Controls[I]);
 end;
 procedure TRunner.DriveDialog(Sender:TObject);
-var I:Integer; D:TSaveDialog;
+var I:Integer; D:TSaveDialog; Dialog:QFileDialogH; DialogFocus:QWidgetH; Folder,Leaf:WideString;
 begin
  D:=nil; for I:=0 to Window.ComponentCount-1 do if Window.Components[I] is TSaveDialog then D:=TSaveDialog(Window.Components[I]);
  if (D=nil) or not D.HandleAllocated then Exit;
- if Stage=1 then begin DialogTimer.Enabled:=False; gtk_dialog_response(PGtkDialog(Pointer(D.Handle)),GTK_RESPONSE_CANCEL); Exit end;
+ Dialog:=QFileDialogH(TQtFileDialog(D.Handle).Widget);
+ if Stage=1 then begin DialogTimer.Enabled:=False; QDialog_reject(QDialogH(Dialog)); Exit end;
  if not DialogPrepared then begin
- gtk_file_chooser_set_current_folder(PGtkFileChooser(Pointer(D.Handle)),PChar(DestDir));
- gtk_file_chooser_set_current_name(PGtkFileChooser(Pointer(D.Handle)),'copied.calc'); DialogPrepared:=True; Exit;
+ Folder:=UTF8Decode(DestDir); Leaf:=UTF8Decode('copied.calc');
+ DialogFocus:=QApplication_focusWidget(); if DialogFocus<>nil then QWidget_clearFocus(DialogFocus);
+ QFileDialog_setDirectory(Dialog,@Folder); QFileDialog_selectFile(Dialog,@Leaf); DialogPrepared:=True; Exit;
  end;
- DialogTimer.Enabled:=False; gtk_dialog_response(PGtkDialog(Pointer(D.Handle)),GTK_RESPONSE_OK);
+ DialogTimer.Enabled:=False; QDialog_accept(QDialogH(Dialog));
 end;
 procedure TRunner.Tick(Sender:TObject);
 var Key:Word; Bitmap:TBitmap; PNG:TPortableNetworkGraphic;
@@ -107,7 +109,7 @@ begin
  Check(CopyFile('native/assets/tramemath.png',SourceDir+'logo.png'),'Cover fixture'); Check(CopyFile('native/assets/tramemath.png',SourceDir+'images/client.png'),'Client fixture'); Check(CopyFile('native/assets/tramemath.png',SourceDir+'images/diagram.png'),'Image fixture');
  L.Text:='>> b=3m <<'+LineEnding+'![Included](logo.png){width=20%}'; L.SaveToFile(SourceDir+'part.calc'); L.SaveToFile(DestDir+'part.calc');
  with TFileStream.Create(DestDir+'logo.png',fmCreate) do try WriteBuffer(PChar('Existing destination image')^,26) finally Free end;
- L.Text:='---'+LineEnding+'title: Save as test'+LineEnding+'cover-image: logo.png'+LineEnding+'client-image: images/client.png'+LineEnding+'---'+LineEnding+'@cover'+LineEnding+'# Introduction'+LineEnding+'![Diagram](images/diagram.png){width=20%}'+LineEnding+'>> include "part.calc" <<'; L.SaveToFile(ParamStr(1));
+ L.Text:='---'+LineEnding+'title: Save as test'+LineEnding+'cover-image: logo.png'+LineEnding+'client-image: images/client.png'+LineEnding+'---'+LineEnding+'@cover'+LineEnding+'# Introduction'+LineEnding+'![Diagram](images/diagram.png){width=20%}'+LineEnding+'@include "part.calc"'; L.SaveToFile(ParamStr(1));
  finally L.Free end;
  Application.Initialize; R:=TRunner.Create; R.SourceDir:=SourceDir; R.DestDir:=DestDir; Application.CreateForm(TCalcForm,R.Window); R.Window.Show;
  R.DialogTimer:=TTimer.Create(nil); R.DialogTimer.Enabled:=False; R.DialogTimer.Interval:=200; R.DialogTimer.OnTimer:=@R.DriveDialog;

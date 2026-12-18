@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CONFIG>
-<ProjectOptions><Version Value="12"/><General><MainUnit Value="0"/><Title Value="TrameMath"/><UseAppBundle Value="False"/></General>
+<ProjectOptions><Version Value="12"/><General><MainUnit Value="0"/><Title Value="TRAME Math"/><UseAppBundle Value="False"/></General>
+<BuildModes Count="1"><Item1 Name="Qt5" Default="True"/><SharedMatrixOptions Count="1"><Item1 ID="171220262225" Modes="Qt5" Type="IDEMacro" MacroName="LCLWidgetType" Value="qt5"/></SharedMatrixOptions></BuildModes>
 <RequiredPackages Count="2"><Item2><PackageName Value="SynEdit"/></Item2><Item1><PackageName Value="LCL"/></Item1></RequiredPackages>
 <Units Count="1"><Unit0><Filename Value="capturedocgui.lpr"/><IsPartOfProject Value="True"/></Unit0></Units></ProjectOptions>
-<CompilerOptions><Version Value="11"/><Target><Filename Value="../bin/capturedocgui"/></Target><SearchPaths><OtherUnitFiles Value="../src"/><UnitOutputDirectory Value="../build/capturedocgui"/></SearchPaths><Linking><Debugging><GenerateDebugInfo Value="True"/></Debugging></Linking></CompilerOptions>
+<CompilerOptions><Version Value="11"/><Target><Filename Value="../bin/capturedocgui"/></Target><SearchPaths><Libraries Value="../bin"/><OtherUnitFiles Value="../src"/><UnitOutputDirectory Value="../build/capturedocgui"/></SearchPaths><Linking><Debugging><GenerateDebugInfo Value="True"/></Debugging></Linking><Other><CustomOptions Value="-k-rpath -k$ORIGIN"/></Other></CompilerOptions>
 </CONFIG>

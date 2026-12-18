@@ -21,3 +21,6 @@ dist/
 
 # Website installer artifacts (deploy from the locally prepared tm folder)
 tm/downloads/*.deb
+
+# Temporary RPM build trees
+native/.rpm-build.*/

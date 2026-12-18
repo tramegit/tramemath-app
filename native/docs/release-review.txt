@@ -1,3 +1,25 @@
+TRAME Math 0.9.0
+18 December 2026
+
+- LAPACK direct linear solves, conditioning, matrix factorizations and expanded Octave array operations.
+- Numerical interpolation, integration, statistics, root finding and symmetric eigenvalue selection.
+- CSV/TSV import and export; @check project verification; numeric switch, assert and try/catch.
+- Reproducible Octave comparisons: see revisao-engenharia.md. Sparse syntax uses bounded dense storage.
+
+TRAME Math 0.8.0
+18 December 2026
+
+- Mixed document includes use @include "file.calc" on their own line.
+- @decimals, @symbology, executable code blocks, separate source listings and GNU Octave import/export.
+- Image editing includes filename, description, percentage width and alignment.
+
+- Optional autocomplete for directives, Octave keywords, worksheet names,
+  functions, units and Greek letters. Select with arrows and insert with Tab.
+- Dark page inverts preview colors independently of the application theme.
+- Options > Page > Summary controls heading and contents numbering in PDF,
+  DOCX and ODT. Existing documents keep their numbering.
+- The main options row stays below the command buttons.
+
 TRAME Math 0.7.0 - example-led documentation and current desktop workflow
 6 December 2026
 

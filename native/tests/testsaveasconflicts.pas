@@ -48,13 +48,13 @@ begin
  Path:=SaveCalculationAs(Source,Origin+'original.calc',Target+'again.calc',False,Saved);
  Check((Pos('logo-4.png',Saved)>0) and not FileExists(Target+'logo-5.png'),'repeated save reuses identical renamed image');
  C:='% Keep CRLF'+#13#10+'![Shared](shared.png){width=40%}';
- A:='Parent A'+#13#10+'  >> include "C.calc" <<  '+#13#10;
- B:='Parent B'+#10+'>> include "A.calc" <<';
+ A:='Parent A'+#13#10+'  @include "C.calc"  '+#13#10;
+ B:='Parent B'+#10+'@include "A.calc"';
  WriteBytes(Origin+'shared.png','Source shared'); WriteBytes(Target+'shared.png','Destination shared');
  WriteBytes(Origin+'A.calc',A); WriteBytes(Origin+'B.calc',B); WriteBytes(Origin+'C.calc',C);
  WriteBytes(Target+'A.calc',A); WriteBytes(Target+'B.calc','Unrelated existing calculation'); WriteBytes(Target+'C.calc',C);
  WriteBytes(Target+'C-2.calc',StringReplace(C,'shared.png','shared-2.png',[rfReplaceAll]));
- Source:='>> include "A.calc" <<'+#10+'>> include "B.calc" <<';
+ Source:='@include "A.calc"'+#10+'@include "B.calc"';
  Path:=SaveCalculationAs(Source,Origin+'original.calc',Target+'included.calc',False,Saved);
  Check((Pos('include "A-2.calc"',Saved)>0) and (Pos('include "B-2.calc"',Saved)>0),'root include references updated');
  Check(ReadBytes(Target+'A-2.calc')=StringReplace(A,'C.calc','C-2.calc',[rfReplaceAll]),'parent references renamed child and preserves CRLF/spacing');

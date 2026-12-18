@@ -17,7 +17,7 @@ begin
  S:=Trim(Source[I]); if (S='') or StartsStr('%',S) then Continue;
  WasPending:=Pending<>''; if not WasPending then Start:=I;
  Head:=S; J:=1; while (J<=Length(Head)) and (Head[J] in ['a'..'z']) do Inc(J); Head:=Copy(Head,1,J-1);
- Control:=AnsiMatchStr(Head,['if','elseif','else','for','while','function','end','endif','endfor','endwhile','endfunction']);
+ Control:=AnsiMatchStr(Head,['if','elseif','else','for','while','function','end','endif','endfor','endwhile','endfunction','switch','case','otherwise','endswitch','try','catch','end_try_catch']);
  T:=''; QuoteChar:=#0; Continued:=False; J:=1; Last:=#0;
  while J<=Length(S) do begin
  Ch:=S[J];

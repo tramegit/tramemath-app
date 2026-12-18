@@ -38,7 +38,7 @@ begin
  Value('[1m 2m]+[30cm 40cm]','[1.3m 2.4m]'); Value('sqrt([4m^2 9m^2])','[2m 3m]'); Value('sin([0 pi/2])','[0 1]');
  Value('1:2:7','[1 3 5 7]'); Value('[0:2:4]','[0 2 4]'); Value('0m:20cm:60cm','[0m 0.2m 0.4m 0.6m]'); Value('linspace(0m,1m,3)','[0m 0.5m 1m]');
  Value('size(A)','[2 2]'); Value('size(A,2)','2'); Value('length(A)','2'); Value('numel(A)','4'); Reject('inv(A,2)'); Reject('transpose(A,2)'); Reject('size(A,1m)');
- Reject('A(0)'); Reject('A(5)'); Reject('A(1.5)'); Reject('A(1m)'); Reject('A(3,1)'); Reject('[1 2;3]'); Reject('[1m 2s]'); Reject('A*[1 2]'); Reject('[1 2]/[1 2]'); Reject('[1 2;2 4]^-1'); Reject('A^0.5'); Reject('[1m 2m]+1s'); Reject('[1e200 1e200]*[1e200;1e200]');
+ Reject('A(0)'); Reject('A(5)'); Reject('A(1.5)'); Reject('A(1m)'); Reject('A(3,1)'); Reject('[1 2;3]'); Reject('[1m 2s]'); Reject('A*[1 2]'); Value('[1 2]/[1 2]','1'); Reject('[1 2;2 4]^-1'); Reject('A^0.5'); Reject('[1m 2m]+1s'); Reject('[1e200 1e200]*[1e200;1e200]');
  Run('f=1'+#10+'f=@(x) x+1'+#10+'fresh=f(2)'); Value('fresh','3');
  Run('factor=2'+#10+'f = @(x) factor*x^2 % Result'+#10+'factor=10'+#10+'answer=f(3)'+#10+'values=f([1 2 3])'); Value('answer','18'); Value('values','[2 8 18]');
  Run('force = @(x) x*2 %kN%Force'+#10+'computed=force(3) %kN%Computed force'); Value('computed','6kN'); Check(Pos('Computed force',O.Text)>0,'anonymous output description');

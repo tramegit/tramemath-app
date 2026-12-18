@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-tramemath">
-    <comment>TrameMath calculation worksheet</comment>
+    <comment>TRAME Math calculation worksheet</comment>
     <sub-class-of type="text/plain"/>
     <glob pattern="*.calc"/>
     <icon name="tramemath"/>

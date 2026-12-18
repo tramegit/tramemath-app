@@ -7,6 +7,7 @@ type
  TFileActionEvent=procedure(Sender:TObject; const Path,ActionName:string) of object;
  TWorkspaceBrowser=class(TPanel)
  private
+  UpButton,RefreshButton:TSpeedButton;
   FileMenu:TPopupMenu; ActionIcons:TImageList; ActionButtons:array[0..5] of TSpeedButton;
   FDirectory:string; PathEdit:TEdit; Icons:TImageList;
   procedure UpdateActions;
@@ -23,11 +24,14 @@ type
   procedure UpClick(Sender:TObject);
   procedure RefreshClick(Sender:TObject);
  public
+  FavoriteButton:TSpeedButton;
   Tree:TTreeView;
   OnOpenFile,OnDirectoryRequest:TPathEvent;
   OnFileAction:TFileActionEvent;
   constructor Create(AOwner:TComponent); override;
   destructor Destroy; override;
+  procedure RefreshIcons;
+  procedure RefreshLanguage;
   procedure SetDirectory(const Path:string);
   procedure Refresh(const SelectedPath:string='');
   function ActionDirectory:string;
@@ -38,27 +42,39 @@ type
  end;
 function NewWorkspaceFilePath(const Folder,FileName,RequiredExtension:string):string;
 implementation
-uses WorkspaceFiles, StrUtils, UIIcons;
+uses InterfaceText, WorkspaceFiles, StrUtils, UIIcons;
 function NewWorkspaceFilePath(const Folder,FileName,RequiredExtension:string):string;
 begin Result:=NewWorkspacePath(Folder,FileName,RequiredExtension) end;
 const ActionNames:array[0..5] of string=('Open','Rename','Include','Delete','Create new folder','Import');
  ActionIDs:array[0..5] of string=('open','rename','include','delete','new_folder','import');
+procedure TWorkspaceBrowser.RefreshLanguage;
+var I:Integer;
+begin
+ for I:=0 to High(ActionNames) do begin
+  ActionButtons[I].Hint:=UIString(ActionNames[I]);
+  ActionButtons[I].AccessibleName:=ActionButtons[I].Hint;
+  FileMenu.Items[I].Caption:=ActionButtons[I].Hint
+ end
+end;
 procedure ActionGlyph(Bitmap:TBitmap; Index:Integer);
 const Kinds:array[0..7] of Integer=(0,10,11,12,13,14,15,16);
 begin DrawAppIcon(Bitmap,Kinds[Index],20) end;
 constructor TWorkspaceBrowser.Create(AOwner:TComponent);
-var Heading:TLabel; Bar:TPanel; Divider:TBevel; UpButton,RefreshButton:TSpeedButton; Bitmap:TBitmap; MenuItem:TMenuItem; I:Integer;
+var Heading:TLabel; Bar:TPanel; Divider:TBevel; Bitmap:TBitmap; MenuItem:TMenuItem; I:Integer;
 begin
  inherited; BevelOuter:=bvNone; Width:=250; Constraints.MinWidth:=250;
  ActionIcons:=TImageList.Create(Self); ActionIcons.Width:=20; ActionIcons.Height:=20;
  Bitmap:=TBitmap.Create; try for I:=0 to 7 do begin ActionGlyph(Bitmap,I); ActionIcons.Add(Bitmap,nil) end finally Bitmap.Free end;
  Heading:=TLabel.Create(Self); Heading.Parent:=Self; Heading.Align:=alTop; Heading.Caption:='Current Folder'; Heading.Height:=25; Heading.Top:=0;
  Bar:=TPanel.Create(Self); Bar.Parent:=Self; Bar.Align:=alTop; Bar.Height:=38; Bar.Top:=54; Bar.BevelOuter:=bvNone;
- UpButton:=TSpeedButton.Create(Self); UpButton.Parent:=Bar; UpButton.SetBounds(4,4,28,30); UpButton.Caption:=''; UpButton.Hint:='Up'; UpButton.AccessibleName:='Up'; UpButton.ShowHint:=True; UpButton.Flat:=True; ActionIcons.GetBitmap(6,UpButton.Glyph); UpButton.OnClick:=@UpClick;
- RefreshButton:=TSpeedButton.Create(Self); RefreshButton.Parent:=Bar; RefreshButton.SetBounds(34,4,28,30); RefreshButton.Caption:=''; RefreshButton.Hint:='Refresh'; RefreshButton.AccessibleName:='Refresh'; RefreshButton.ShowHint:=True; RefreshButton.Flat:=True; ActionIcons.GetBitmap(7,RefreshButton.Glyph); RefreshButton.OnClick:=@RefreshClick;
- Divider:=TBevel.Create(Self); Divider.Parent:=Bar; Divider.SetBounds(66,8,2,22); Divider.Shape:=bsLeftLine;
+ UpButton:=TSpeedButton.Create(Self); UpButton.Parent:=Bar; UpButton.SetBounds(2,4,26,30); UpButton.Caption:=''; UpButton.Hint:='Up'; UpButton.AccessibleName:='Up'; UpButton.ShowHint:=True; UpButton.Flat:=True; ActionIcons.GetBitmap(6,UpButton.Glyph); UpButton.OnClick:=@UpClick;
+ RefreshButton:=TSpeedButton.Create(Self); RefreshButton.Parent:=Bar; RefreshButton.SetBounds(29,4,26,30); RefreshButton.Caption:=''; RefreshButton.Hint:='Refresh'; RefreshButton.AccessibleName:='Refresh'; RefreshButton.ShowHint:=True; RefreshButton.Flat:=True; ActionIcons.GetBitmap(7,RefreshButton.Glyph); RefreshButton.OnClick:=@RefreshClick;
+ FavoriteButton:=TSpeedButton.Create(Self); FavoriteButton.Parent:=Bar; FavoriteButton.Name:='FavoriteFolder';
+ FavoriteButton.SetBounds(56,4,26,30); FavoriteButton.Flat:=True; FavoriteButton.Hint:='Add current folder to favorites';
+ FavoriteButton.AccessibleName:=FavoriteButton.Hint; FavoriteButton.ShowHint:=True; DrawAppIcon(FavoriteButton.Glyph,26,20);
+ Divider:=TBevel.Create(Self); Divider.Parent:=Bar; Divider.SetBounds(83,8,2,22); Divider.Shape:=bsLeftLine;
  for I:=0 to 5 do begin
- ActionButtons[I]:=TSpeedButton.Create(Self); ActionButtons[I].Parent:=Bar; ActionButtons[I].Name:='WorkspaceAction'+IntToStr(I); ActionButtons[I].SetBounds(72+I*28,4,28,30);
+ ActionButtons[I]:=TSpeedButton.Create(Self); ActionButtons[I].Parent:=Bar; ActionButtons[I].Name:='WorkspaceAction'+IntToStr(I); ActionButtons[I].SetBounds(87+I*27,4,27,30);
  ActionButtons[I].Caption:=''; ActionButtons[I].Hint:=ActionNames[I]; ActionButtons[I].AccessibleName:=ActionNames[I]; ActionButtons[I].ShowHint:=True; ActionButtons[I].Flat:=True; ActionButtons[I].Tag:=I; ActionIcons.GetBitmap(I,ActionButtons[I].Glyph); ActionButtons[I].OnClick:=@FileAction;
  end;
  PathEdit:=TEdit.Create(Self); PathEdit.Parent:=Self; PathEdit.Align:=alTop; PathEdit.Top:=Heading.Height; PathEdit.OnKeyDown:=@PathKey; PathEdit.Hint:='Enter a folder path and press Enter'; PathEdit.ShowHint:=True;
@@ -79,6 +95,22 @@ begin
  for I:=0 to 5 do begin MenuItem:=TMenuItem.Create(FileMenu); MenuItem.Caption:=ActionNames[I]; MenuItem.ImageIndex:=I; MenuItem.Tag:=I; MenuItem.OnClick:=@FileAction; FileMenu.Items.Add(MenuItem) end;
  Tree.OnChange:=@SelectionChanged; Tree.OnContextPopup:=@ContextRequested;
  Tree.OnExpanding:=@Expanding; Tree.OnDblClick:=@Activate; Tree.OnKeyDown:=@TreeKey; UpdateActions;
+end;
+procedure TWorkspaceBrowser.RefreshIcons;
+var I:Integer; B:TBitmap;
+begin
+ DrawAppIcon(FavoriteButton.Glyph,26,20);
+ B:=TBitmap.Create;
+ try
+  for I:=0 to 7 do begin
+   ActionGlyph(B,I); ActionIcons.Replace(I,B,nil);
+   case I of
+    6:UpButton.Glyph.Assign(B);
+    7:RefreshButton.Glyph.Assign(B);
+    else ActionButtons[I].Glyph.Assign(B);
+   end;
+  end;
+ finally B.Free end;
 end;
 destructor TWorkspaceBrowser.Destroy;
 begin Tree.OnChange:=nil; Tree.OnContextPopup:=nil; inherited end;

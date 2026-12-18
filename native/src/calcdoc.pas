@@ -1,12 +1,14 @@
 unit CalcDoc;
 {$mode objfpc}{$H+}
 interface
-uses Classes, SysUtils, StrUtils, CalcCore, CalcProgram, CalcMetadata, CalcMath, ImageSyntax, CalcPlot;
+uses SystemSettings,Classes, SysUtils, StrUtils, CalcCore, CalcProgram, CalcMetadata, CalcMath, ImageSyntax, CalcPlot;
+procedure ExportDocumentCSV(const Source,FileName,VariableName,Destination:string);
+procedure ExportOctave(const Source,FileName,Destination:string);
 function BuildDocument(const Source, FileName: string; ShowValues:Boolean=False): string;
 function BuildEditableDocument(const Source,FileName,Assets:string; ShowValues:Boolean=False):string;
 function Quote(const S:string):string;
 implementation
-uses CalcSyntax,CalcCover,TableSyntax,Math,CalcVectorLayout,MatrixLabels,DocumentOptions,DocAppearance,OfficeMarkup;
+uses EngineeringCSV,OctaveScript,CalcSyntax,CalcCover,TableSyntax,Math,CalcVectorLayout,MatrixLabels,DocumentOptions,DocAppearance,OfficeMarkup;
 function Quote(const S:string):string;
 begin Result:='"'+StringReplace(StringReplace(StringReplace(S,'\','\\',[rfReplaceAll]),'"','\"',[rfReplaceAll]),#10,'\n',[rfReplaceAll])+'"' end;
 function MathMarkup(const S,Id,Name,Units,Original:string):string;
@@ -139,14 +141,17 @@ begin
  finally Stages.Free end;
 end;
 type
+ PExportQuantity=^TQuantity;
  TDocument=class
  Engine:TCalcEngine; ProgramContext:TCalcProgram; Stack:TStringList; Root:string; Count,AnswerSerial:Integer; Settings:TDocumentOptions;
  CoverRendered,Landscape,Editable:Boolean; Assets:string;
- Language:string;
+ Script:TOctaveScript; DefaultDecimals:Integer; Language:string;
+ function ResolveSymbols(const Content:string):string;
  function AnswerMarkup(const S:string; DisplayMode:Boolean; const NameHint:string=''):string;
- function Inline(const S,Dir:string):string;
+ function AlignedImage(const Ref:TImageReference; const Markup:string):string;
+ function Inline(const S,Dir:string; Paragraph:Boolean=False):string;
  function Render(const Source,FileName:string):string;
- function Calculation(const S,FileName:string):string;
+ function IncludeDocument(const N,FileName:string):string;
  function CodeBlock(Lines:TStrings; Hidden:Boolean=False; BlockSize:Double=0):string;
  function ImageMarkup(const Ref:TImageReference; const FileName:string; Parallel:Boolean):string;
  function TableMarkup(Table:TMarkdownTable; const FileName:string):string;
@@ -160,30 +165,48 @@ begin
  for I:=0 to Items.Count-1 do Result+='['+Items[I]+'],'+#10;
  Result+=')'+#10+#10;
 end;
+const SymbolMarker=#1+'tm-symbols'+#2;
+function TDocument.ResolveSymbols(const Content:string):string;
+var Vars:TStringList; Name,Description,List:string;
+begin
+ Result:=Content;
+ if Pos(SymbolMarker,Content)=0 then Exit;
+ Vars:=TStringList.Create;
+ try
+  Engine.ListVariables(Vars); List:='';
+  for Name in Vars do begin
+   if Engine.FunctionObject(Name)<>nil then Continue;
+   Description:=Engine.VariableDescription(Name);
+   if Editable then begin
+    List+='- **'+OfficeText(Name)+'**';
+    if Description<>'' then List+=' — '+OfficeText(Description);
+   end else begin
+    List+='#block(above: 3pt, below: 3pt)[#strong[#text('+Quote(Name)+')]';
+    if Description<>'' then List+=' — #text('+Quote(Description)+')';
+    List+=']';
+   end;
+   List+=#10;
+  end;
+  Result:=StringReplace(Content,SymbolMarker,List,[rfReplaceAll]);
+ finally Vars.Free end;
+end;
+
 function TDocument.AnswerMarkup(const S:string; DisplayMode:Boolean; const NameHint:string):string;
 begin if Editable then Exit(OfficeAnswer(S,DisplayMode)); Inc(AnswerSerial); Result:=FormatAnswer(S,DisplayMode,'matrix-'+IntToStr(AnswerSerial),NameHint) end;
-function TDocument.Calculation(const S,FileName:string):string;
-var N,F,T,Answer:string; L:TStringList;
+function TDocument.IncludeDocument(const N,FileName:string):string;
+var F:string; L:TStringList;
 begin
- T:=Trim(S);
- if StartsStr('include ',T) then begin
- N:=Trim(Copy(T,9,MaxInt));
- if (Length(N)<3) or (N[1]<>'"') or (N[Length(N)]<>'"') then raise Exception.Create('include requires "file.calc"');
- N:=Copy(N,2,Length(N)-2);
- if (ExtractFileName(N)<>N) or (ExtractFileExt(N)<>'.calc') then raise Exception.Create('include accepts only a .calc filename in the same folder');
  F:=ExpandFileName(ExtractFilePath(FileName)+N);
  if Stack.IndexOf(F)>=0 then raise Exception.Create('Circular include: '+N);
  if Stack.Count>=16 then raise Exception.Create('Include depth limit of 16 exceeded');
  L:=TStringList.Create; try L.LoadFromFile(F); Result:=Render(L.Text,F) finally L.Free end;
- end else begin
- Answer:=Engine.Statement(T); N:=T; if Pos('%',N)>0 then N:=Trim(Copy(N,1,Pos('%',N)-1)); Result:=AnswerMarkup(Answer,False,N);
- end;
 end;
 function TDocument.CodeBlock(Lines:TStrings; Hidden:Boolean; BlockSize:Double):string;
 var Answers,Row:TStringList; I:Integer; Answer,Markup:string; JoinNext:Boolean;
 begin
  Result:=''; Answers:=ProgramContext.Execute(Lines); Row:=TStringList.Create;
  try
+ if Assigned(Script) then Script.AppendBlock(Lines,Engine);
  if Hidden then Exit;
  for I:=0 to Answers.Count-1 do begin
  Answer:=Answers[I]; JoinNext:=StartsStr(ParallelOutputPrefix,Answer);
@@ -206,7 +229,7 @@ begin
  Dest:=ExpandFileName(ExtractFilePath(FileName)+Ref.Target);
  if not StartsStr(Root,Dest) then raise Exception.Create('Image is outside the working folder');
  Width:=Ref.Width; if Parallel and not Ref.HasWidth then Width:='100%';
- if Parallel then Result:='#layout(size => { align(center, box(width: calc.min(measure(box(width: '+Width+'), width: size.width).width, size.width))['
+ if Parallel then Result:='#layout(size => { align('+Ref.Alignment+', box(width: '+Width+')['
  else Result:='#box(width: '+Width+')[';
  Result+='#align(center)[#image('+Quote('/'+Copy(Dest,Length(Root)+1,MaxInt))+', width: 100%)';
  if Ref.AltText<>'' then Result+='#block(above: 4pt)[#text(size: 9pt, fill: rgb("#526070"), '+Quote(Ref.AltText)+')]';
@@ -243,22 +266,38 @@ begin
  if HeaderRows>=Table.Rows.Count then Result+='),'+#10;
  Result+=')]'+#10+#10;
 end;
-function TDocument.Inline(const S,Dir:string):string;
+function TDocument.AlignedImage(const Ref:TImageReference; const Markup:string):string;
+begin
+ Result:='';
+ if Editable then begin
+  // Keep the image inline in its own styled paragraph so Pandoc does not force centered figures.
+  Result+=#10+'::: {custom-style="TMImage'+Ref.Alignment+'"}'+#10+#10+#$E2#$80#$8B+Markup+#10+#10;
+  if Ref.AltText<>'' then Result+=OfficeText(Ref.AltText)+#10+#10;
+  Result+=':::'+#10+#10;
+ end else Result+='#block(width: 100%, above: 6pt, below: 6pt)[#align('+Ref.Alignment+')['+Markup+']]'+#10+#10
+end;
+
+function TDocument.Inline(const S,Dir:string; Paragraph:Boolean):string;
 var I,J,K:Integer; T,LabelText,Dest:string; ImageRef:TImageReference;
 begin
  Result:=''; I:=1;
  while I<=Length(S) do begin
  if Copy(S,I,4)='<br>' then begin if Editable then Result+='\'+#10 else Result+='#linebreak()'; Inc(I,4); Continue end;
  if Copy(S,I,2)='>>' then begin J:=PosEx('<<',S,I+2); if J=0 then raise Exception.Create('Missing <<');
- T:=Trim(Copy(S,I+2,J-I-2)); if StartsStr('include ',T) then raise Exception.Create('include must be on its own line');
- Result+=Calculation(T,Dir); I:=J+2; Continue end;
+ T:=Trim(Copy(S,I+2,J-I-2)); if StartsStr('include ',T) then raise Exception.Create('Use @include "file.calc" on its own line outside >> and <<.');
+ LabelText:=T; if Pos('%',LabelText)>0 then LabelText:=Trim(Copy(T,1,Pos('%',T)-1));
+ Result+=AnswerMarkup(Engine.Statement(T),False,LabelText);
+ if Assigned(Script) then Script.Append(T,Engine);
+ I:=J+2; Continue end;
  if (Copy(S,I,2)='![') or (S[I]='[') then begin
  K:=I; if S[I]='!' then Inc(K); J:=PosEx('](',S,K+1);
  if J>0 then begin K:=PosEx(')',S,J+2); if K>0 then begin
  LabelText:=Copy(S,I+1,J-I-1); Dest:=Copy(S,J+2,K-J-2);
  if S[I]='!' then begin
  ParseImageReference(S,I,ImageRef); Dest:=ImageRef.Target; K:=ImageRef.EndPos;
- Result+=ImageMarkup(ImageRef,Dir,False);
+ T:=ImageMarkup(ImageRef,Dir,False);
+ if Paragraph and ImageRef.HasAlignment then Result+=#10+AlignedImage(ImageRef,T)
+ else Result+=T;
  end else begin
  if not (StartsStr('https://',Dest) or StartsStr('http://',Dest) or StartsStr('mailto:',Dest)) then raise Exception.Create('Link requires http, https or mailto');
  if Editable then Result+='['+OfficeText(LabelText)+']('+Dest+')' else Result+='#link('+Quote(Dest)+')[#text('+Quote(LabelText)+')]'; end;
@@ -273,7 +312,7 @@ begin
  end;
 end;
 function TDocument.Render(const Source,FileName:string):string;
-var Lines,BlockLines,ImageItems:TStringList; I,J,H,LineOffset,SkipToLine,PendingBlank:Integer; T,B,Body,Header,SummaryTitle,Markup:string; Metadata:TDocumentMetadata; InBlock,PreviousText,HiddenBlock:Boolean;
+var Lines,BlockLines,ImageItems:TStringList; I,J,H,LineOffset,SourceLine,BlockStart,SkipToLine,PendingBlank:Integer; T,B,Body,Header,SummaryTitle,Markup,Reference,CheckResult:string; Demand,Resistance:TQuantity; Metadata:TDocumentMetadata; InBlock,PreviousText,HiddenBlock,Listing,ExecuteListing:Boolean;
  Table:TMarkdownTable; Images:TImageReferences; BlockSize:Double;
  procedure FlushBlankLines;
  begin
@@ -283,29 +322,82 @@ begin
  Inc(Count); if Count>200 then raise Exception.Create('Include count limit exceeded');
  if Length(Source)>1024*1024 then raise Exception.Create('Document exceeds 1 MB');
  Stack.Add(ExpandFileName(FileName)); Lines:=TStringList.Create; BlockLines:=TStringList.Create;
- Result:=''; BlockSize:=0; InBlock:=False; PreviousText:=False; HiddenBlock:=False; SkipToLine:=-1; PendingBlank:=0;
+ Result:=''; BlockSize:=0; ExecuteListing:=False; Listing:=False; InBlock:=False; PreviousText:=False; HiddenBlock:=False; SkipToLine:=-1; PendingBlank:=0;
  try
- ReadMetadata(Source,Metadata,Body,Header); LineOffset:=0; for J:=1 to Length(Source)-Length(Body) do if Source[J]=#10 then Inc(LineOffset); Lines.Text:=Body;
- ProgramContext.RegisterDocumentFunctions(Body);
+ ReadMetadata(Source,Metadata,Body,Header); Metadata.Language:=Language; LineOffset:=0; for J:=1 to Length(Source)-Length(Body) do if Source[J]=#10 then Inc(LineOffset); Lines.Text:=Body;
+ ProgramContext.RegisterDocumentFunctions(Body,FileName,LineOffset);
  for I:=0 to Lines.Count-1 do begin
  if I<=SkipToLine then Continue;
  if Editable then CheckOfficeExportCancellation;
  try
- T:=Trim(Lines[I]);
+ SourceLine:=I+1; T:=Trim(Lines[I]);
+ if Listing then begin
+  if T<>'<<' then begin BlockLines.Add(Lines[I]); Continue end;
+  if ExecuteListing then CodeBlock(BlockLines,True,0)
+  else if Assigned(Script) then Script.Listing(BlockLines,Pos(#10+'octave-source: true'+#10,#10+StringReplace(Header,#13,'',[rfReplaceAll])+#10)>0);
+  B:=BlockLines.Text;
+  if B<>'' then SetLength(B,Length(B)-1);
+  if Editable then begin
+   Markup:='~~~~'; while Pos(Markup,B)>0 do Markup+='~';
+   Result+=#10+Markup+' {.tmcode}'+#10+B+#10+Markup+#10+#10;
+  end else Result+='#block(width: 100%, fill: rgb("#eeeeee"), inset: 8pt, breakable: true)[#set text(font: "DejaVu Sans Mono", size: 9pt, fill: black); #raw('+Quote(B)+', block: true)]'+#10+#10;
+  Listing:=False; BlockLines.Clear; Continue
+ end;
  if InBlock then begin
  if T='<<' then begin
  Markup:=CodeBlock(BlockLines,HiddenBlock,BlockSize); if Markup<>'' then begin FlushBlankLines; if Editable then Result+=#10; Result+=Markup end;
  BlockLines.Clear; InBlock:=False;
- end else BlockLines.Add(T);
+ end else begin
+  if StartsStr('@include',T) or StartsStr('include ',T) then raise Exception.Create('Place @include "file.calc" outside >> and <<.');
+  BlockLines.Add(T)
+ end;
  Continue end;
  if (T<>'') and (T[1]='%') then Continue;
+ if DocumentInclude(T,B) then begin
+  FlushBlankLines; PreviousText:=False;
+  Result+=#10+IncludeDocument(B,FileName)+#10; Continue
+ end;
+ if (T='>> code') or (T='>> source') then begin
+  ExecuteListing:=T='>> code';
+  FlushBlankLines; BlockStart:=I+1; Listing:=True; PreviousText:=False; Continue
+ end;
+ if (T='@sub') or (T='@nosub') then begin
+  Engine.ShowSubstitution:=T='@sub';
+  Continue
+ end;
+ if (T='@decimals') or StartsStr('@decimals ',T) or StartsStr('@decimals'+#9,T) then begin
+  B:=Trim(Copy(T,10,MaxInt));
+  if B='' then Engine.DecimalPlaces:=DefaultDecimals
+  else if TryStrToInt(B,J) and (J>=0) and (J<=12) then Engine.DecimalPlaces:=J
+  else raise Exception.Create('@decimals expects an integer from 0 to 12.');
+  Continue
+ end;
+ if StartsStr('@check ',T) then begin
+  B:=Trim(Copy(T,8,MaxInt)); Reference:=''; J:=Pos('%',B);
+  if J>0 then begin Reference:=Trim(Copy(B,J+1,MaxInt)); B:=Trim(Copy(B,1,J-1)) end;
+  J:=Pos(';',B); if J=0 then raise Exception.Create('Use @check demand ; resistance % reference');
+  Demand:=Engine.Eval(Trim(Copy(B,1,J-1))); Resistance:=Engine.Eval(Trim(Copy(B,J+1,MaxInt)));
+  RequireScalar(Demand); RequireScalar(Resistance); RequireReal(Demand); RequireReal(Resistance);
+  AlignZeroDimensions(Demand,Resistance);
+  if not Compatible(Demand,Resistance) then raise Exception.Create('Check requires matching units');
+  if (Demand.V<0) or (Resistance.V<=0) then raise Exception.Create('Check requires demand >= 0 and resistance > 0');
+  if Demand.V<=Resistance.V then CheckResult:='PASS' else CheckResult:='FAIL';
+  B:=CheckResult+' | '+B+' | '+QuantityText(Demand)+' '+DimText(Demand)+' / '+QuantityText(Resistance)+' '+DimText(Resistance)+' | utilization = '+Num(Demand.V/Resistance.V);
+  if Reference<>'' then B+=' | '+Reference;
+  FlushBlankLines; PreviousText:=False;
+  if Editable then Result+=#10+'**'+OfficeText(B)+'**'+#10+#10
+  else Result+='#block(width: 100%, inset: 6pt, stroke: 0.6pt)[#strong[#text('+Quote(B)+')]]'+#10+#10;
+  Continue
+ end;
+ if T='@symbology' then begin
+  FlushBlankLines; PreviousText:=False; Result+=#10+SymbolMarker+#10+#10; Continue
+ end;
  if ParseCalculationBlockStart(T,HiddenBlock,BlockSize) then begin
  if not HiddenBlock then PreviousText:=False;
- InBlock:=True; Continue end;
+ BlockStart:=I+1; InBlock:=True; Continue end;
  if StartsStr('>>',T) and EndsStr('<<',T) then begin
  PreviousText:=False; B:=Trim(Copy(T,3,Length(T)-4));
- if StartsStr('include ',B) then Markup:=Calculation(B,FileName)+#10
- else begin BlockLines.Clear; BlockLines.Add(B); Markup:=CodeBlock(BlockLines); BlockLines.Clear end;
+ BlockLines.Clear; BlockLines.Add(B); Markup:=CodeBlock(BlockLines); BlockLines.Clear;
  if Markup<>'' then begin FlushBlankLines; if Editable then Result+=#10; Result+=Markup end;
  Continue end;
  if T='' then begin PreviousText:=False; Inc(PendingBlank); Continue end;
@@ -325,7 +417,8 @@ begin
  if Editable and (Length(Images)>1) then begin if not Images[J].HasWidth then Images[J].Width:='100%'; Images[J].Width:=OfficeImageWidth(Images[J].Width,(210+87*Ord(Landscape)-Settings.MarginLeft-Settings.MarginRight)/Length(Images)-3) end;
  ImageItems.Add(ImageMarkup(Images[J],FileName,Length(Images)>1));
  end;
- if ImageItems.Count=1 then begin if Editable then Result+=#10+ImageItems[0]+#10+#10 else Result+='#block(above: 6pt, below: 6pt)['+ImageItems[0]+']'+#10+#10 end else Result+=Columns(ImageItems,Editable);
+ if ImageItems.Count=1 then begin
+ Result+=AlignedImage(Images[0],ImageItems[0]) end else Result+=Columns(ImageItems,Editable);
  finally ImageItems.Free end;
  PreviousText:=False; Continue end;
  H:=0; while (H<Length(T)) and (T[H+1]='#') do Inc(H);
@@ -337,7 +430,7 @@ begin
  else if StartsStr('@summary ',T) then begin
  PreviousText:=False; if Editable then Result+=#10+'::: {.tm-toc title='+Quote(Trim(Copy(T,9,MaxInt)))+'}'+#10+':::'+#10+#10 else Result+='#outline(title: [#text('+Quote(Trim(Copy(T,9,MaxInt)))+')])'+#10+#10 end
  else if ((T='@summary') or (T='@contents')) then begin
- case Language of 'pt':SummaryTitle:='Sumário'; 'es':SummaryTitle:='Índice'; else SummaryTitle:='Contents' end;
+ SummaryTitle:=ReportLabel(Language,rfContents);
  PreviousText:=False; if Editable then Result+=#10+'::: {.tm-toc title='+Quote(SummaryTitle)+'}'+#10+':::'+#10+#10 else Result+='#outline(title: ['+SummaryTitle+'])'+#10+#10 end
  else if StartsStr('- ',T) or StartsStr('* ',T) then begin PreviousText:=False; Result+='- '+Inline(Copy(T,3,MaxInt),FileName)+#10 end
  else begin
@@ -345,29 +438,32 @@ begin
  if (J>1) and (Copy(T,J,2)='. ') then begin PreviousText:=False; if Editable then Result+='1. '+Inline(Copy(T,J+2,MaxInt),FileName)+#10 else Result+='+ '+Inline(Copy(T,J+2,MaxInt),FileName)+#10 end
  else begin
  if PreviousText then begin if Editable then Result+='\'+#10 else Result+='#linebreak()'+#10 end;
- Result+=Inline(T,FileName)+#10; PreviousText:=True;
+ Result+=Inline(T,FileName,True)+#10; PreviousText:=True;
  end;
  end;
- except on E:Exception do raise Exception.CreateFmt('%s:%d: %s',[ExtractFileName(FileName),I+1+LineOffset,E.Message]) end;
+ except on E:Exception do begin
+  if InBlock or Listing then SourceLine:=BlockStart+BlockErrorLine(E.Message,BlockLines.Count);
+  raise Exception.CreateFmt('%s:%d: %s',[ExtractFileName(FileName),SourceLine+LineOffset,E.Message])
+ end end;
  end;
- if InBlock then raise Exception.Create(ExtractFileName(FileName)+': block is missing <<');
+ if InBlock or Listing then raise Exception.CreateFmt('%s:%d: block is missing <<',[ExtractFileName(FileName),BlockStart+LineOffset]);
  finally BlockLines.Free; Lines.Free; Stack.Delete(Stack.Count-1) end;
 end;
-function BuildDocument(const Source,FileName:string; ShowValues:Boolean):string;
+function CompileDocument(const Source,FileName:string; ShowValues:Boolean; Script:TOctaveScript; const VariableName:string=''; Value:PExportQuantity=nil):string;
 var D:TDocument; Metadata:TDocumentMetadata; Body,Header,TitleBlock,PageSettings,RenderedBody,VectorPreamble:string;
 begin
- D:=TDocument.Create; D.Engine:=TCalcEngine.Create; D.Engine.ShowSubstitution:=ShowValues; D.ProgramContext:=TCalcProgram.Create(D.Engine); D.Stack:=TStringList.Create;
+ D:=TDocument.Create; D.Script:=Script; D.Engine:=TCalcEngine.Create; if Assigned(Script) then D.Engine.OnConversion:=@Script.Conversion; D.Engine.ShowSubstitution:=ShowValues; D.ProgramContext:=TCalcProgram.Create(D.Engine); D.Stack:=TStringList.Create;
  D.Root:=IncludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(FileName))); D.Count:=0;
  try
- D.Engine.DecimalPlaces:=ReadDecimalPlaces(Source); D.Engine.SMathZeroCompatibility:=ReadSMathZeroCompatibility(Source);
- ReadMetadata(Source,Metadata,Body,Header); D.Settings:=ReadDocumentOptions(Source); D.Language:=Metadata.Language; TitleBlock:='';
+ D.DefaultDecimals:=ReadDecimalPlaces(Source); D.Engine.DecimalPlaces:=D.DefaultDecimals; D.Engine.SMathZeroCompatibility:=ReadSMathZeroCompatibility(Source);
+ ReadMetadata(Source,Metadata,Body,Header); if RenderLanguage<>'' then Metadata.Language:=RenderLanguage; D.Settings:=ReadDocumentOptions(Source); D.Language:=Metadata.Language; TitleBlock:='';
  if Metadata.Title<>'' then TitleBlock+='#block(above: 0pt, below: 8pt)[#text(size: 24pt, weight: "bold", '+Quote(Metadata.Title)+')]'+#10;
  if Metadata.Subtitle<>'' then TitleBlock+='#block(below: 10pt)[#text(size: 14pt, fill: rgb("#526070"), '+Quote(Metadata.Subtitle)+')]'+#10;
  if Metadata.Author<>'' then TitleBlock+='#block(below: 4pt)[#text(size: 10pt, '+Quote(Metadata.Author)+')]'+#10;
  if Metadata.Date<>'' then TitleBlock+='#block(below: 14pt)[#text(size: 10pt, '+Quote(Metadata.Date)+')]'+#10;
  if Metadata.CoverPage then TitleBlock:='';
  D.Landscape:=ReadPageOrientation(Source)='landscape';
- RenderedBody:=D.Render(Source,ExpandFileName(FileName)); VectorPreamble:='';
+ RenderedBody:=D.ResolveSymbols(D.Render(Source,ExpandFileName(FileName))); VectorPreamble:='';
  if (Pos('#tm-vector(',RenderedBody)>0) or (Pos('#tm-column-vector(',RenderedBody)>0) or (Pos('#tm-matrix(',RenderedBody)>0) then VectorPreamble:=VectorLayoutPreamble;
 
  PageSettings:=''; if D.Landscape then PageSettings:=', flipped: true';
@@ -381,8 +477,27 @@ begin
  '#show heading.where(level: 1): set text(size: 18pt)'+#10+
  '#show heading.where(level: 2): set text(size: 14pt)'+#10+
  '#show heading.where(level: 3): set text(size: 11pt)'+#10+
- '#set par(justify: false, leading: 0.65em)'+#10+AppearancePreamble(D.Settings,FileName,VectorPreamble<>'',D.Landscape)+VectorPreamble+TitleBlock+RenderedBody;
+ '#set par(justify: false, leading: 0.65em)'+#10+AppearancePreamble(D.Settings,FileName,VectorPreamble<>'',D.Landscape)+VectorPreamble+TitleBlock;
+ if not D.Settings.SummaryNumber then Result+='#set heading(numbering: none)'+#10
+ else if D.Settings.SummaryStart>1 then Result+='#counter(heading).update('+IntToStr(D.Settings.SummaryStart-1)+')'+#10;
+ Result+=RenderedBody;
+ if Assigned(Value) then begin if not D.Engine.HasVariable(VariableName) then raise Exception.Create('Unknown variable: '+VariableName); Value^:=D.Engine.Eval(VariableName) end;
  finally D.Stack.Free; D.ProgramContext.Free; D.Engine.Free; D.Free end;
+end;
+function BuildDocument(const Source,FileName:string; ShowValues:Boolean):string;
+begin Result:=CompileDocument(Source,FileName,ShowValues,nil) end;
+procedure ExportDocumentCSV(const Source,FileName,VariableName,Destination:string);
+var Q:TQuantity; Sep:Char;
+begin
+ CompileDocument(Source,FileName,False,nil,VariableName,@Q);
+ Sep:=','; if LowerCase(ExtractFileExt(Destination))='.tsv' then Sep:=#9;
+ SaveDelimited(Destination,Q,Sep)
+end;
+procedure ExportOctave(const Source,FileName,Destination:string);
+var Script:TOctaveScript;
+begin
+ Script:=TOctaveScript.Create;
+ try CompileDocument(Source,FileName,False,Script); Script.Save(Destination) finally Script.Free end;
 end;
 function BuildEditableDocument(const Source,FileName,Assets:string; ShowValues:Boolean):string;
 var D:TDocument; M:TDocumentMetadata; Body,Header,TitleBlock:string;
@@ -392,8 +507,8 @@ begin
  D.ProgramContext:=TCalcProgram.Create(D.Engine); D.Stack:=TStringList.Create;
  D.Root:=IncludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(FileName)));
  try
- D.Engine.DecimalPlaces:=ReadDecimalPlaces(Source); D.Engine.SMathZeroCompatibility:=ReadSMathZeroCompatibility(Source);
- ReadMetadata(Source,M,Body,Header); D.Settings:=ReadDocumentOptions(Source); D.Language:=M.Language;
+ D.DefaultDecimals:=ReadDecimalPlaces(Source); D.Engine.DecimalPlaces:=D.DefaultDecimals; D.Engine.SMathZeroCompatibility:=ReadSMathZeroCompatibility(Source);
+ ReadMetadata(Source,M,Body,Header); if RenderLanguage<>'' then M.Language:=RenderLanguage; D.Settings:=ReadDocumentOptions(Source); D.Language:=M.Language;
  D.Landscape:=ReadPageOrientation(Source)='landscape'; TitleBlock:='';
  if not M.CoverPage then begin
  if M.Title<>'' then TitleBlock+='::: {custom-style="Title"}'+#10+OfficeText(M.Title)+#10+':::'+#10+#10;
@@ -401,7 +516,7 @@ begin
  if M.Author<>'' then TitleBlock+=OfficeText(M.Author)+#10+#10;
  if M.Date<>'' then TitleBlock+=OfficeText(M.Date)+#10+#10;
  end;
- Result:=TitleBlock+D.Render(Source,ExpandFileName(FileName));
+ Result:=TitleBlock+D.ResolveSymbols(D.Render(Source,ExpandFileName(FileName)));
  finally D.Stack.Free; D.ProgramContext.Free; D.Engine.Free; D.Free end;
 end;
 end.

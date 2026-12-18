@@ -1,0 +1,27 @@
+# Engineering verification
+Two independent load cases in a small linear system. Use matrix left division, never an explicit inverse.
+
+>>
+K = [12 -4; -4 8] % kN/mm % Stiffness matrix
+F = [20 15; 8 -6] % kN % Load cases
+u = K\F % mm % Displacement matrix
+conditioning = rcond(K)
+<<
+
+@nosub
+>>
+nr = norm(K*u-F,'fro')
+denom = norm(K,'fro')*norm(u,'fro')+norm(F,'fro')
+err = nr/denom % Relative residual
+peak = max(abs(u(:))) % mm % Maximum displacement
+limit = 5 % mm % Example limit
+<<
+
+@check peak ; limit % Example displacement limit (user-defined)
+
+# Numerical methods
+>>
+root = fzero(@(x) x^2-2,[1 2])
+integral = quadgk(@(x) x.^2,0,1)
+assert(abs(root^2-2)<1e-10);
+<<

@@ -19,16 +19,19 @@ begin
  for I:=0 to Screen.FormCount-1 do begin
  if (Screen.Forms[I].Caption='Paste Image') or (Screen.Forms[I].Caption='Rename Image') then begin
  DialogTimer.Enabled:=False;
- if CancelName then Screen.Forms[I].ModalResult:=mrCancel else begin if DialogReply<>'' then EditFields(Screen.Forms[I]); Screen.Forms[I].ModalResult:=mrOK end; Exit;
+ if CancelName then Screen.Forms[I].ModalResult:=mrCancel else begin if Screen.Forms[I] is TImageSizeDialog then begin
+ D:=TImageSizeDialog(Screen.Forms[I]); if DialogReply<>'' then D.NameEdit.Text:=DialogReply;
+ D.DescriptionEdit.Text:='Image'; D.WidthEdit.Value:=85; D.Alignment.ItemIndex:=1;
+ end else if DialogReply<>'' then EditFields(Screen.Forms[I]); Screen.Forms[I].ModalResult:=mrOK end; Exit;
  end;
  if Screen.Forms[I].Caption='Delete Image' then begin DialogTimer.Enabled:=False; Screen.Forms[I].ModalResult:=mrYes; Exit end;
  end;
  for I:=0 to Screen.FormCount-1 do if Screen.Forms[I] is TImageSizeDialog then begin
  D:=TImageSizeDialog(Screen.Forms[I]); DialogTimer.Enabled:=False;
- if SizePass=1 then begin D.WidthEdit.Text:='20%'; D.ModalResult:=mrCancel end else begin
- D.WidthEdit.Text:='101%'; for K:=0 to D.ControlCount-1 do if (D.Controls[K] is TButton) and (D.Controls[K].Caption='Apply') then TButton(D.Controls[K]).Click;
- if D.ModalResult<>mrNone then raise Exception.Create('Invalid width accepted');
- D.WidthEdit.Text:='40%'; D.Invalidate; Application.ProcessMessages; D.Repaint; B:=D.GetFormImage; PNG:=TPortableNetworkGraphic.Create; try PNG.Assign(B); PNG.SaveToFile('/tmp/tramemath-image-size-dialog.png') finally PNG.Free; B.Free end;
+ if SizePass=1 then begin D.WidthEdit.Value:=20; D.ModalResult:=mrCancel end else begin
+ if (D.WidthEdit.MinValue<>10) or (D.WidthEdit.MaxValue<>500) then raise Exception.Create('Wrong width limits');
+ D.WidthEdit.Value:=40; D.Alignment.ItemIndex:=2; D.DescriptionEdit.Text:='Imagem da peça';
+ if SizePass=3 then D.NameEdit.Text:='lig2.png'; D.Invalidate; Application.ProcessMessages; D.Repaint; B:=D.GetFormImage; PNG:=TPortableNetworkGraphic.Create; try PNG.Assign(B); PNG.SaveToFile('/tmp/tramemath-image-size-dialog.png') finally PNG.Free; B.Free end;
  for K:=0 to D.ControlCount-1 do if (D.Controls[K] is TButton) and (D.Controls[K].Caption='Apply') then TButton(D.Controls[K]).Click; end; Exit end;
  for I:=0 to Screen.FormCount-1 do if (Screen.Forms[I]<>Window) and (Screen.Forms[I].Caption=ExtractFileName(ImagePath)) then begin
  DialogTimer.Enabled:=False; Screen.Forms[I].ModalResult:=mrOK; Exit end;
@@ -43,7 +46,7 @@ var Editor:TSynEdit; Browser:TWorkspaceBrowser; SaveButton,CloseButton,PasteButt
  if C is TSynEdit then Editor:=TSynEdit(C);
  if C is TWorkspaceBrowser then Browser:=TWorkspaceBrowser(C);
  if (C is TLabel) and (Pos('Preview updated',C.Caption)=1) then Ready:=True;
- if C is TDarkCommand then case C.Caption of 'Save':SaveButton:=TDarkCommand(C); 'Close':CloseButton:=TDarkCommand(C); 'Paste Image':PasteButton:=TDarkCommand(C); 'Image Size':SizeButton:=TDarkCommand(C) end;
+ if C is TDarkCommand then case C.Caption of 'Save':SaveButton:=TDarkCommand(C); 'Close':CloseButton:=TDarkCommand(C); 'Paste Image':PasteButton:=TDarkCommand(C); 'Image':SizeButton:=TDarkCommand(C) end;
  if C is TWinControl then for J:=0 to TWinControl(C).ControlCount-1 do Visit(TWinControl(C).Controls[J]);
  end;
 begin
@@ -69,7 +72,7 @@ begin
  if not FileExists(IncludeTrailingPathDelimiter(ParamStr(1))+'image-custom.png') then raise Exception.Create('Custom paste name was ignored');
  I:=Pos('![Image](',Editor.Text); if I=0 then raise Exception.Create('Missing image reference');
  Reference:=Copy(Editor.Text,I,Length(Editor.Text)); I:=Pos(')',Reference); Reference:=Copy(Reference,1,I);
- if Pos('Before '+Reference+' After',Editor.Text)=0 then raise Exception.Create('Reference not inserted at cursor');
+ if Pos('Before '+Reference+'{width=85%; align=''center''} After',Editor.Text)=0 then raise Exception.Create('Reference not inserted at cursor');
  FirstPath:=IncludeTrailingPathDelimiter(ParamStr(1))+Copy(Reference,10,Length(Reference)-10);
  if not FileExists(FirstPath) then raise Exception.Create('Image was not saved next to document');
  PNG:=TPortableNetworkGraphic.Create;
@@ -117,9 +120,11 @@ begin
  SizePass:=1; DialogTimer.Enabled:=True; SizeButton.Click;
  if Editor.Text<>Original then raise Exception.Create('Cancel changed image source');
  SizePass:=2; DialogTimer.Enabled:=True; SizeButton.Click;
- if Pos('{width=40%}',Editor.Text)=0 then raise Exception.Create('Image width not applied');
+ if Pos('{width=40%; align=''right''}',Editor.Text)=0 then raise Exception.Create('Image width not applied');
  Editor.Undo; if Editor.Text<>Original then raise Exception.Create('Width edit is not undoable');
- Editor.Redo; if Pos('{width=40%}',Editor.Text)=0 then raise Exception.Create('Width edit cannot be redone');
+ Editor.Redo; if Pos('{width=40%; align=''right''}',Editor.Text)=0 then raise Exception.Create('Width edit cannot be redone');
+ Editor.LogicalCaretXY:=Point(Pos(ExtractFileName(ImagePath),Editor.Lines[Row-1])+2,Row); SizePass:=3; DialogTimer.Enabled:=True; SizeButton.Click;
+ if FileExists(ImagePath) or not FileExists(ExtractFilePath(ImagePath)+'lig2.png') or (Pos('![Imagem da peça](lig2.png)',Editor.Text)=0) or (Pos('](image-renamed.png)',Editor.Text)>0) then raise Exception.Create('Image rename failed');
  SaveButton.Click; Stage:=2; Timer.Enabled:=True;
  end else begin
  Window.Invalidate; Application.ProcessMessages; Window.Repaint;

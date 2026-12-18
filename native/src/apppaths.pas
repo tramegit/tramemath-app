@@ -2,7 +2,7 @@ unit AppPaths;
 {$mode objfpc}{$H+}
 interface
 uses Classes, SysUtils;
-const AppVersion='0.7.0'; TutorialName='TrameMath-Tutorial.pdf';
+const AppVersion='0.9.0'; TutorialName='TrameMath-Tutorial.pdf';
 function ApplicationDataDirectory(const ExecutablePath:string=''):string;
 function TutorialFileName(const ExecutablePath:string=''):string;
 function DefaultWorkspace(const ExecutablePath:string=''):string;
@@ -17,10 +17,10 @@ begin
  if DirectoryExists(Candidate+'examples') then Exit(IncludeTrailingPathDelimiter(Candidate));
  Candidate:=ExpandFileName(Base+'../../../share/tramemath');
  if DirectoryExists(Candidate) then Exit(IncludeTrailingPathDelimiter(Candidate));
- raise Exception.Create('Application resources were not found. Reinstall TrameMath or keep its resource folders beside the project.');
+ raise Exception.Create('Application resources were not found. Reinstall TRAME Math or keep its resource folders beside the project.');
 end;
 function TutorialFileName(const ExecutablePath:string):string;
-begin Result:=ApplicationDataDirectory(ExecutablePath)+'docs'+PathDelim+TutorialName; if not FileExists(Result) then raise Exception.Create('The offline tutorial PDF was not found. Rebuild the documentation or reinstall TrameMath.') end;
+begin Result:=ApplicationDataDirectory(ExecutablePath)+'docs'+PathDelim+TutorialName; if not FileExists(Result) then raise Exception.Create('The offline tutorial PDF was not found. Rebuild the documentation or reinstall TRAME Math.') end;
 procedure CopyMissing(const Source,Target:string);
 var Input:TFileStream; Output:THandleStream; Handle:THandle; Info:Stat;
 begin

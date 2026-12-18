@@ -16,17 +16,17 @@ begin
  if Stage in [1,3,6] then begin
  D:=nil; for I:=0 to Screen.FormCount-1 do if Screen.Forms[I] is TMetadataDialog then D:=TMetadataDialog(Screen.Forms[I]);
  if D=nil then Exit;
- if Stage=1 then begin D.TitleEdit.Text:='Cancelado'; D.CoverCheck.Checked:=True; D.LanguageCombo.ItemIndex:=2; for I:=0 to D.ControlCount-1 do if D.Controls[I] is TDarkCommand then if D.Controls[I].Caption='Cancel' then TDarkCommand(D.Controls[I]).Click end
+ if Stage=1 then begin D.TitleEdit.Text:='Cancelado'; D.CoverCheck.Checked:=True; D.DocumentLanguage:='es'; for I:=0 to D.ControlCount-1 do if D.Controls[I] is TDarkCommand then if D.Controls[I].Caption='Cancel' then TDarkCommand(D.Controls[I]).Click end
  else begin
  if Stage=3 then begin
  D.TitleEdit.Text:='Memória de cálculo — diálogo'; D.SubtitleEdit.Text:='Subtitle editado'; D.AuthorEdit.Text:='Paulo'; D.DateEdit.Text:='2026-12-01';
  D.ProjectEdit.Text:='Factory'; D.CompanyEdit.Text:='Trame Engineering'; D.RevisionEdit.Text:='01'; D.ClientEdit.Text:='Client Industries';
  D.CoverImageEdit.Text:='company.png'; D.ClientImageEdit.Text:='client.svg'; D.CoverCheck.Checked:=True;
- D.LanguageCombo.ItemIndex:=1;
+ D.DocumentLanguage:='pt';
  end else begin
  if not D.CoverCheck.Checked or (D.ClientEdit.Text<>'Client Industries') or (D.CoverImageEdit.Text<>'company.png') or (D.ClientImageEdit.Text<>'client.svg') then raise Exception.Create('Cover fields not restored on reopen');
- if D.LanguageCombo.ItemIndex<>1 then raise Exception.Create('Field language not restored on reopen');
- D.CoverCheck.Checked:=False; D.LanguageCombo.ItemIndex:=2;
+ if D.DocumentLanguage<>'pt' then raise Exception.Create('Field language not restored on reopen');
+ D.CoverCheck.Checked:=False; D.DocumentLanguage:='es';
  end;
  DialogTimer.Enabled:=False; D.Invalidate; Application.ProcessMessages; D.Repaint;
  Bitmap:=D.GetFormImage; PNG:=TPortableNetworkGraphic.Create;

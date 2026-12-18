@@ -1,5 +1,5 @@
 #set document(title: "TRAME Math - Learn by Example", author: "Paulo C. Ormonde / TRAMETOOLS")
-#set page(paper: "a4", margin: (top: 18mm, bottom: 18mm, x: 19mm), numbering: "1", footer: context [#text(size: 8pt, fill: rgb("#526575"))[TRAME Math 0.7.0 · Learn by example] #h(1fr) #counter(page).display("1")])
+#set page(paper: "a4", margin: (top: 18mm, bottom: 18mm, x: 19mm), numbering: "1", footer: context [#text(size: 8pt, fill: rgb("#526575"))[TRAME Math 0.9.0 · Learn by example] #h(1fr) #counter(page).display("1")])
 #set text(font: "DejaVu Sans", size: 9.2pt, lang: "en", fill: rgb("#203444"))
 #set par(leading: 0.6em, spacing: 0.7em)
 #set heading(numbering: "1.1")
@@ -32,7 +32,7 @@
  #v(4mm)
  #text(size: 12pt)[Readable calculations. Reusable technical knowledge.]
  #v(4mm)
- Version 0.7.0 · Linux amd64 · 6 December 2026
+ Version 0.9.0 · Linux amd64 · 18 December 2026
  #v(6mm)
 ]
 TRAME Math combines Markdown-style writing, physical units and a practical subset of MATLAB/Octave-style mathematics and programming in plain-text `.calc` files. The native Pascal application calculates locally; Typst typesets the PDF; Pandoc creates DOCX/ODT reports with editable equations.
@@ -48,25 +48,25 @@ Developed by Paulo C. Ormonde for daily structural-engineering work at TRAMETOOL
 = Set up a writable learning workspace
 Install the amd64 Debian package on a compatible Ubuntu 24.04 / Linux Mint 22 system:
 ```sh
-sudo apt install ./tramemath_0.7.0-1_amd64.deb
+sudo apt install ./tramemath_0.9.0-1_amd64.deb
 tramemath
 ```
-The package includes Typst, Pandoc, examples, editable resources and this offline guide. System GTK, Poppler/Cairo and fonts are normal desktop dependencies. No Python, browser, Octave, LaTeX or LibreOffice runtime is required to calculate and export. Word or Writer can edit the resulting Office reports.
+The package includes Typst, Pandoc, examples, editable resources and this offline guide. System Qt 5, Poppler/Cairo and fonts are normal desktop dependencies. No Python, browser, Octave, LaTeX or LibreOffice runtime is required to calculate and export. Word or Writer can edit the resulting Office reports.
 
 On installation, bundled examples are copied to a writable user workspace, normally `~/.local/share/tramemath/workspace`. The lessons are in its `tutorial` subfolder. Existing user files are never overwritten. After an update, copy `/usr/share/tramemath/docs/tutorial-examples/` to a new writable folder if you want fresh versions of every lesson.
 
 In a source checkout, use `native/examples/tutorial/`; the same worked files are in `native/docs/tutorial-examples/`. Keep included `.calc` files and their images together. In the file tree, use Open, Rename, Include, Delete, New folder and Import; the context menu follows the selected file or folder.
 
-#note[The interface is English.][Your document text may use any supported script. `language: en`, `pt` or `es` selects cover labels and the default contents title; a custom summary title is retained.]
+#note[Options → System][Select one of 16 languages for the interface and generated labels. The default English / document language mode respects the worksheet language. Click a shortcut field and press the desired keys. Delete clears a binding. Restore shortcuts resets all bindings.]
 
 = Read the interface, then make one edit
-#shot("workspace", [The current native interface: files and functions at the left, source in the middle, PDF preview at the right. Screenshots retain their original resolution for zooming.])
+#shot("qt5-light", [The current native interface: files and functions at the left, source in the middle, PDF preview at the right. Screenshots retain their original resolution for zooming.])
 1. Open a `.calc` from the current folder.
 2. Change a value in the source. Automatic calculation is on by default; Render / Ctrl+Enter works when it is off.
 3. Read a description, expression, optional numerical substitution and result together.
 4. Save with Ctrl+S. Use Export to make a report snapshot.
 
-Ctrl+M inserts an inline mathematical field and puts the cursor inside. Ctrl+wheel changes editor zoom over the editor, or preview zoom over the preview. Editor zoom controls, line numbers, editor dark mode and folding of document settings do not change the report font.
+Ctrl+M inserts an inline math field. Ctrl+wheel zooms the editor or preview. Enable *Autocomplete*, type a prefix, use the arrow keys to select a suggestion and press Tab to insert it. Esc closes the list. *Dark page* inverts preview colors without changing the export.
 
 Use Draft (72 dpi), Standard (96 dpi) or High (144 dpi) for the preview. This does not reduce the vector PDF export. Fit Width, Fit Page, Single page and the page selector help keep a long report on the page you are reviewing. Ctrl+Up/Down changes preview pages. Page view, preview quality and other session state are restored on restart.
 
@@ -91,6 +91,14 @@ Outside calculation regions, a percent sign at the start of a line is a non-rend
 
 A hidden calculation block executes normally; it does not hide errors. `>> size 18` scales mathematical notation and descriptions proportionally. Long vectors and matrices wrap and paginate with continuation information. Oversized scalar substitutions wrap without reducing the font; fractions stay stacked when they fit, while an oversized fraction uses explicitly grouped division.
 
+Write `@include "data.calc"` on a line outside calculation blocks. The included file may mix Markdown and calculations. Its variables remain available in subsequent expressions. Use `@decimals 4` to change precision from that line and `@decimals` to restore the document default. Place `@symbology` where the list of variables and descriptions should appear.
+Use `@sub` or `@nosub` on a separate line before a calculation block to show or hide numerical substitution. The checkbox sets the initial state. Each directive applies until the next switch, including across included files. Numeric matrix definitions appear once.
+
+For `A = [1 2; 3 4]`, `sum(A)` returns `[4 6]`, `sum(A,2)` returns `[3; 7]` and `sum(A(:))` returns 10. As in Octave, `mean`, `any` and `all` also reduce along the first non-singleton dimension by default.
+
+Use `>> code` through `<<` to execute a block and print its original source in a shaded monospace listing. Later calculations can use its variables. Use `>> source` for a listing without evaluation. Import a GNU Octave `.m` file as a listing or select *Import as calculation* for supported syntax. Octave export expands includes and uses SI values, with comments explaining unit conversions. Review external functions and plotting commands before running the script.
+
+#pagebreak(weak: true)
 = Worked lessons
 #let lessons = json("lessons.json")
 #for (i, lesson) in lessons.enumerate() [
@@ -107,13 +115,13 @@ A hidden calculation block executes normally; it does not hide errors. `>> size 
   *Try the graph workflow:* put the cursor on a graph to edit it. Outside a calculation region, Plot Editor creates a new calculation block and plot at the cursor. Apply writes the commands as one undoable change; OK applies and closes; Cancel discards changes since the last Apply.
  ]
  #if i == 10 [
-  *Paste and size an image:* Paste Image proposes a name before saving. The source gets a reference at the cursor. Image Size edits a proportional width such as `![Beam](beam.svg){width=65%}`. Save as copies referenced images and resolves filename/content collisions in the destination.
+  *Paste Image* and *Image* share a dialog for the filename, description, width (10–500%) and position. Example: `![Beam](beam.svg){width=65%; align='right'}`. Renaming also changes the file on disk. Save the worksheet to keep its references current.
  ]
- #if i == 16 [#shot("options-document", [Document is the first Options tab. Set cover, client, logos and language here.])]
+ #if i == 16 [#shot("options-document", [Document is the first Options tab. Set cover, client and logos here. Choose the language on System.])]
  #if i == 18 [#shot("table-editor", [Edit cells, fixed rows/columns, the caption and reusable templates. Drag column borders to store the widths in the worksheet.])]
  #if i == 20 [
   #shot("options-styles", [Save new, load, update, rename and delete document styles. Images are copied with the style.])
-  #shot("options-page", [Set page margins; Header and Footer controls provide an optional rule, up to three header lines, two footer lines, logo position and image height.])
+  #shot("options-page", [In Summary, clear Number for unnumbered headings or choose Start at. Header and Footer controls provide an optional rule, up to three header lines, two footer lines, logo position and image height.])
   #shot("options-fonts", [Set family, size and colour for cover text, headings, body, table sections, mathematics, descriptions and running matter.])
   #shot("options-header", [Choose a header logo, its position and height, up to three text lines, and the separator rule.])
   #shot("options-footer", [Set two footer lines and the optional footer separator.])

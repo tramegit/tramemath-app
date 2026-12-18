@@ -33,7 +33,7 @@ decimals: 3
 @line
 
 @summary Report contents
->> include "24-report-data.calc" <<
+@include "24-report-data.calc"
 
 # Model
 ![Simply supported beam under a uniform load](beam.svg){width=85%}

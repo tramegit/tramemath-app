@@ -21,26 +21,48 @@ begin
  Result:=ArrayValue(A.Cols,A.Rows); Result.D:=A.D; Result.IsLogical:=A.IsLogical;
  for R:=0 to A.Rows-1 do for C:=0 to A.Cols-1 do begin Result.Items[C*A.Rows+R]:=A.Items[R*A.Cols+C]; if Conjugate then Result.Items[C*A.Rows+R].Im:=-Result.Items[C*A.Rows+R].Im end;
 end;
+function ColumnData(const A:TQuantity; Imaginary:Boolean=False):TDoubles;
+var I,J:Integer; Q:TQuantity;
+begin
+ SetLength(Result,Rows(A)*Cols(A));
+ for J:=0 to Cols(A)-1 do for I:=0 to Rows(A)-1 do begin Q:=Element(A,I*Cols(A)+J);
+ if Imaginary then Result[J*Rows(A)+I]:=Q.Im else Result[J*Rows(A)+I]:=Q.V end
+end;
+function FromColumns(const D:TDoubles; R,C:Integer; const UnitValue:TQuantity):TQuantity;
+var I,J:Integer;
+begin
+ Result:=ArrayValue(R,C); Result.D:=UnitValue.D;
+ for I:=0 to R-1 do for J:=0 to C-1 do begin Result.Items[I*C+J]:=Scalar(D[J*R+I]); Result.Items[I*C+J].D:=Result.D end;
+ if (R=1) and (C=1) then Result:=Result.Items[0]
+end;
+function LeftSolve(const A,B:TQuantity):TQuantity;
+var X,Y:TDoubles; U:TQuantity; I,J:Integer;
+begin
+ if not A.IsVector then Exit(Arithmetic(B,A,'./'));
+ RequireReal(A);
+ if Rows(A)<>Rows(B) then raise EArrayScalarOperation.Create('Matrix solve: row dimensions must agree');
+ if Int64(Cols(A))*Cols(B)>MaxArrayElements then raise Exception.Create('Solution exceeds array size limit');
+ X:=SolveReal(ColumnData(A),ColumnData(B),Rows(A),Cols(A),Cols(B));
+ U:=Scalar(0); for I:=0 to High(U.D) do U.D[I]:=B.D[I]-A.D[I];
+ Result:=FromColumns(X,Cols(A),Cols(B),U);
+ if HasImaginary(B) then begin
+  Y:=SolveReal(ColumnData(A),ColumnData(B,True),Rows(A),Cols(A),Cols(B));
+  if Result.IsVector then for I:=0 to Rows(Result)-1 do for J:=0 to Cols(Result)-1 do Result.Items[I*Cols(Result)+J].Im:=Y[J*Rows(Result)+I]
+  else Result.Im:=Y[0]
+ end
+end;
 function Inverse(const A:TQuantity):TQuantity;
-var Data:array of Double; N,I,J,K,Pivot:Integer; Factor,T:Double;
+var E:TQuantity; I:Integer;
 begin
  if not A.IsVector then Exit(Arithmetic(Scalar(1),A,'./'));
+ if (Rows(A)<>Cols(A)) or (Rows(A)=0) then raise Exception.Create('inv requires a non-empty square matrix');
  RequireReal(A);
- N:=A.Rows; if (N=0) or (N<>A.Cols) then raise EArrayScalarOperation.Create('Matrix division requires a non-empty square matrix'); if N>100 then raise Exception.Create('Matrix division limit is 100 rows');
- SetLength(Data,N*N*2);
- for I:=0 to N-1 do begin for J:=0 to N-1 do Data[I*2*N+J]:=A.Items[I*N+J].V; Data[I*2*N+N+I]:=1 end;
- for K:=0 to N-1 do begin
- Pivot:=K; for I:=K+1 to N-1 do if Abs(Data[I*2*N+K])>Abs(Data[Pivot*2*N+K]) then Pivot:=I;
- if Data[Pivot*2*N+K]=0 then raise Exception.Create('Singular matrix');
- for J:=0 to 2*N-1 do begin T:=Data[K*2*N+J]; Data[K*2*N+J]:=Data[Pivot*2*N+J]; Data[Pivot*2*N+J]:=T end;
- Factor:=Data[K*2*N+K]; for J:=0 to 2*N-1 do Data[K*2*N+J]/=Factor;
- for I:=0 to N-1 do if I<>K then begin Factor:=Data[I*2*N+K]; for J:=0 to 2*N-1 do Data[I*2*N+J]-=Factor*Data[K*2*N+J] end;
- end;
- Result:=ArrayValue(N,N); for K:=0 to 2 do Result.D[K]:=-A.D[K];
- for I:=0 to N-1 do for J:=0 to N-1 do begin Result.Items[I*N+J]:=Scalar(Data[I*2*N+N+J]); Result.Items[I*N+J].D:=Result.D end;
+ if ReciprocalCondition(ColumnData(A),Rows(A))=0 then raise Exception.Create('Singular matrix');
+ E:=ArrayValue(Rows(A),Rows(A)); for I:=0 to Rows(A)-1 do E.Items[I*Rows(A)+I]:=Scalar(1);
+ Result:=LeftSolve(A,E)
 end;
 function Arithmetic(A,B:TQuantity; const Op:string):TQuantity;
-var I,J,K:Integer; T:TQuantity; ExponentValue:Int64; Z:TComplexValue; ComplexMatrix:Boolean;
+var I,J,K,R,C,AI,BI:Integer; T:TQuantity; ExponentValue:Int64; Z:TComplexValue; ComplexMatrix:Boolean;
 begin
  RequireNumeric(A); RequireNumeric(B);
  if (Op='^') and A.IsVector then begin
@@ -50,8 +72,8 @@ begin
  Result:=ArrayValue(A.Rows,A.Cols); for I:=0 to A.Rows-1 do Result.Items[I*A.Cols+I]:=Scalar(1);
  while ExponentValue>0 do begin if Odd(ExponentValue) then Result:=Arithmetic(Result,A,'*'); ExponentValue:=ExponentValue div 2; if ExponentValue>0 then A:=Arithmetic(A,A,'*') end; Exit;
  end;
- if Op='\' then Exit(Arithmetic(Inverse(A),B,'*'));
- if (Op='/') and B.IsVector then Exit(Arithmetic(A,Inverse(B),'*'));
+ if Op='\' then Exit(LeftSolve(A,B));
+ if (Op='/') and B.IsVector then Exit(Transposed(LeftSolve(Transposed(B,True),Transposed(A,True)),True));
  if (Op='*') and A.IsVector and B.IsVector then begin
  if A.Cols<>B.Rows then raise EArrayScalarOperation.Create('Inner matrix dimensions must agree; use .* for element-wise multiplication');
  Result:=ArrayValue(A.Rows,B.Cols); for K:=0 to 2 do Result.D[K]:=A.D[K]+B.D[K];
@@ -65,9 +87,14 @@ begin
  if Length(Result.Items)=1 then Result:=Result.Items[0]; Exit;
  end;
  if A.IsVector or B.IsVector then begin
- if A.IsVector and B.IsVector and ((A.Rows<>B.Rows) or (A.Cols<>B.Cols)) then raise Exception.Create('Array dimensions must agree');
- if A.IsVector then Result:=ArrayValue(A.Rows,A.Cols) else Result:=ArrayValue(B.Rows,B.Cols);
- for I:=0 to High(Result.Items) do Result.Items[I]:=Arithmetic(Element(A,I),Element(B,I),Op);
+ if ((Rows(A)<>Rows(B)) and (Rows(A)<>1) and (Rows(B)<>1)) or
+    ((Cols(A)<>Cols(B)) and (Cols(A)<>1) and (Cols(B)<>1)) then raise Exception.Create('Array dimensions must agree');
+ R:=Rows(A); if R=1 then R:=Rows(B); C:=Cols(A); if C=1 then C:=Cols(B);
+ Result:=ArrayValue(R,C);
+ for I:=0 to R-1 do for J:=0 to C-1 do begin
+  AI:=(I mod Rows(A))*Cols(A)+(J mod Cols(A)); BI:=(I mod Rows(B))*Cols(B)+(J mod Cols(B));
+  Result.Items[I*C+J]:=Arithmetic(Element(A,AI),Element(B,BI),Op)
+ end;
  if Length(Result.Items)>0 then begin Result.D:=Result.Items[0].D; for I:=1 to High(Result.Items) do if not Compatible(Result.Items[I],Result.Items[0]) then raise Exception.Create('Array results require compatible dimensions') end
  else begin if Op='+' then Result.D:=A.D else if Op='-' then Result.D:=A.D else for K:=0 to 2 do if (Op='/') or (Op='./') then Result.D[K]:=A.D[K]-B.D[K] else Result.D[K]:=A.D[K]+B.D[K] end;
  Exit;

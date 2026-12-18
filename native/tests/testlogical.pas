@@ -45,6 +45,11 @@ begin
  Value('A((A>10kN)&true)','[30;20;40]*kN'); Value('[true false] | false','[1 0]'); Value('~[0 2 -1]','[1 0 0]');
  Value('true | false & false','1'); Value('false || true & false','0'); Value('false && unknown(1)','0'); Value('true || unknown(:,end)>0','1');
  Value('true || (1m && unknown)','1'); Value('false && ([true false] || unknown)','0'); Reject('1m && true'); Reject('[true false] || true');
+ Value('any(mask)','[1 1 1]'); Value('all(mask)','[0 0 0]');
+ Value('any(mask,2)','[1;1]'); Value('all(mask,2)','[0;0]');
+ Value('any([0 0;1 0])','[1 0]'); Value('all([1 1;0 1])','[0 1]');
+ Value('any([1i 0])','1'); Value('any([0 2],3)','[0 1]');
+ Tag('all(mask)',True); Tag('any(mask,2)',True);
  Value('any(v>0)','1'); Value('all(v>0)','0'); Value('all([])','1'); Value('any([])','0'); Value('sum(v>0)','2'); Value('mean(v>0)','0.4');
  Tag('sum(v>0)',False); Tag('mean(v>0)',False); Tag('(v>0)+0',False); Tag('+(v>0)',False); Tag('abs(v>0)',False); Tag('sqrt(v>0)',False);
  Tag('true:3',False); Value('true:3','[1 2 3]'); Tag('linspace(false,true,3)',False); Value('linspace(false,true,3)','[0 0.5 1]');

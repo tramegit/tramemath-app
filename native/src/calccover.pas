@@ -5,7 +5,7 @@ uses CalcMetadata,DocumentOptions;
 function RenderCover(const Metadata:TDocumentMetadata; const FileName:string; Landscape:Boolean):string; overload;
 function RenderCover(const Metadata:TDocumentMetadata; const FileName:string; Landscape:Boolean; const Options:TDocumentOptions):string; overload;
 implementation
-uses SysUtils,StrUtils,DocAppearance;
+uses SystemSettings,SysUtils,StrUtils,DocAppearance;
 function Q(const S:string):string;
 begin Result:='"'+StringReplace(StringReplace(StringReplace(S,'\','\\',[rfReplaceAll]),'"','\"',[rfReplaceAll]),#10,'\n',[rfReplaceAll])+'"' end;
 function TextBlock(const Value,Size,Weight:string):string;
@@ -34,11 +34,12 @@ function RenderCover(const Metadata:TDocumentMetadata; const FileName:string; La
 var Title,Main,ClientInfo,CompanyLogo,ClientLogo:string;
  ProjectLabel,ClientLabel,AuthorLabel,DateLabel,RevisionLabel,DefaultTitle:string;
 begin
- ProjectLabel:='PROJECT'; ClientLabel:='CLIENT'; AuthorLabel:='AUTHOR'; DateLabel:='DATE'; RevisionLabel:='REVISION'; DefaultTitle:='Calculation report';
- case Metadata.Language of
- 'pt':begin ProjectLabel:='PROJETO'; ClientLabel:='CLIENTE'; AuthorLabel:='AUTOR'; DateLabel:='DATA'; RevisionLabel:='REVISÃO'; DefaultTitle:='Memória de cálculo' end;
- 'es':begin ProjectLabel:='PROYECTO'; ClientLabel:='CLIENTE'; AuthorLabel:='AUTOR'; DateLabel:='FECHA'; RevisionLabel:='REVISIÓN'; DefaultTitle:='Memoria de cálculo' end;
- end;
+ ProjectLabel:=UTF8Encode(UnicodeUpperCase(UTF8Decode(ReportLabel(Metadata.Language,rfProject))));
+ ClientLabel:=UTF8Encode(UnicodeUpperCase(UTF8Decode(ReportLabel(Metadata.Language,rfClient))));
+ AuthorLabel:=UTF8Encode(UnicodeUpperCase(UTF8Decode(ReportLabel(Metadata.Language,rfAuthor))));
+ DateLabel:=UTF8Encode(UnicodeUpperCase(UTF8Decode(ReportLabel(Metadata.Language,rfDate))));
+ RevisionLabel:=UTF8Encode(UnicodeUpperCase(UTF8Decode(ReportLabel(Metadata.Language,rfRevision))));
+ DefaultTitle:=ReportLabel(Metadata.Language,rfReport);
  CompanyLogo:=Logo(Metadata.CoverImage,'cover-image',FileName);
  ClientLogo:=Logo(Metadata.ClientImage,'client-image',FileName);
  Title:=Metadata.Title; if Title='' then Title:=DefaultTitle;

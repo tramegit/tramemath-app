@@ -48,7 +48,7 @@ begin
  'Typst - offline PDF typesetting and SVG/plot rendering; Apache-2.0.'+LineEnding+
  'Pandoc - editable DOCX/ODT conversion; GPL-2.0-or-later. Invoked as a separate program.'+LineEnding+LineEnding+
  'Poppler GLib and Cairo - native PDF page rasterization; GPL and LGPL/MPL terms apply to their respective components.'+LineEnding+
- 'GTK, GLib, Pango and GdkPixbuf - Linux desktop integration; respective upstream licences.'+LineEnding+LineEnding+
+ 'Qt 5 Widgets and Qt5Pas - desktop interface and Pascal bindings.'+LineEnding+LineEnding+
  'DejaVu fonts and New Computer Modern mathematics - font authors and their respective font licences.'+LineEnding+LineEnding+
  'GNU Octave - numerical compatibility references and independent developer checks. Not required at runtime. Gnuplot is not needed for native graphs.'+LineEnding+LineEnding+
  'Detailed credits and upstream links are in THIRD_PARTY_NOTICES.md and the bundled licences directory.');

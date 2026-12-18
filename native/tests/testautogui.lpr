@@ -38,7 +38,7 @@ begin
  if (C is TCheckBox) and (C.Name='SinglePage') then SinglePage:=TCheckBox(C);
  if (C is TSpinEdit) and (C.Name='PreviewPage') then PageNumber:=TSpinEdit(C);
  if (C is TCheckBox) and (C.Name='AutomaticCalculation') then Auto:=TCheckBox(C);
- if (C is TCheckBox) and (C.Caption='Editor dark mode') then Dark:=TCheckBox(C);
+ if (C is TCheckBox) and (C.Caption='Dark mode') then Dark:=TCheckBox(C);
  if (C is TDarkCommand) and (C.Caption='Render') then RenderButton:=TDarkCommand(C);
  if C is TLabel then
  if (Pos('Preview updated',C.Caption)=1) or (Pos('Modified',C.Caption)=1) or (Pos('Error',C.Caption)=1) then Status:=C.Caption;

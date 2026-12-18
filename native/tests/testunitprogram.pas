@@ -35,7 +35,7 @@ begin
  Reject('for position=0m:1s:1m|count=1;|end','Range step');
  Reject('for position=0m:1m:1s|count=1;|end','Range endpoints');
  Reject('for position=0m:0m:1m|count=1;|end','zero');
- Code.Text:='>> include "dados.calc" <<'+LineEnding+'>>'+LineEnding+'Flecha = 5*q*L^4/(384*E*I) % mm % displacement'+LineEnding+'Limite = L/250 % mm % limit'+LineEnding+'if Flecha < Limite'+LineEnding+'disp(''Ok'')'+LineEnding+'endif'+LineEnding+'<<';
+ Code.Text:='@include "dados.calc"'+LineEnding+'>>'+LineEnding+'Flecha = 5*q*L^4/(384*E*I) % mm % displacement'+LineEnding+'Limite = L/250 % mm % limit'+LineEnding+'if Flecha < Limite'+LineEnding+'disp(''Ok'')'+LineEnding+'endif'+LineEnding+'<<';
  D:=BuildDocument(Code.Text,ExpandFileName(ExtractFilePath(ParamStr(0))+'../examples/user-repro.calc'),True);
  Check(Pos('#text("Ok")',D)>0,'text rendered as text in full document'); Check(Pos(TextOutputPrefix,D)=0,'internal text marker does not leak');
  WriteLn(Tests,' unit-programming and text-output checks passed');

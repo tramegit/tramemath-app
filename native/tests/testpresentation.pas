@@ -12,6 +12,14 @@ begin
  S:=E.Statement('a=a+1'); Check(S='a = a+1 = (200)+1 = 201','snapshot before redefinition');
  E.ShowSubstitution:=False; Check(E.Statement('b=a*2')='b = a*2 = 402','disabled substitution');
  E.ShowSubstitution:=True; Check(E.Statement('c=5')='c = 5','literal remains concise');
+ S:=E.Statement('K=[1 -2; 3 4] % kN % Forces');
+ Check(S='K = [1, -2; 3, 4] kN — Forces','single numeric matrix: '+S);
+ S:=E.Statement('u=[-1e-2,+2.5]');
+ Check(S='u = [-0.01, 2.5]','single numeric vector: '+S);
+ S:=E.Statement('R=[1kN, 2 kN;3kN,4kN] % kN %');
+ Check(S='R = [1, 2; 3, 4] kN','array with individual units: '+S);
+ S:=E.Statement('v=[a,2+3]'); Check(Pos('[a,2+3] = ',S)>0,'calculated entries preserved');
+ S:=E.Statement('w=[1 2]+[3 4]'); Check(Pos('[1 2]+[3 4] = ',S)>0,'array arithmetic preserved');
  E.Statement('load=5 % kN/m % load'); S:=E.Statement('force=load*2m'); Check(Pos('(5 kN/m)*2m',S)>0,'preserve declared units');
  E.Statement('tiny=1e-3'); S:=E.Statement('n=tiny+1e-3'); Check(Pos('(0.001)+1e-3',S)>0,'scientific notation is not a variable');
  S:=E.Statement('area=2m*3m'); Check(Pos('= (',S)=0,'no substitution for unit names');
@@ -23,6 +31,8 @@ begin
  D:='>>'+#10+'a=200'+#10+'b=a*2'+#10+'<<';
  WithValues:=BuildDocument(D,ExpandFileName('native/examples/test.calc'),True);
  WithoutValues:=BuildDocument(D,ExpandFileName('native/examples/test.calc'),False);
+ Check(BuildDocument('@sub'+#10+D,ExpandFileName('native/examples/test.calc'),False)=WithValues,'sub overrides checkbox');
+ Check(BuildDocument('@nosub'+#10+D,ExpandFileName('native/examples/test.calc'),True)=WithoutValues,'nosub overrides checkbox');
  Check(WithValues<>WithoutValues,'render flag changes presentation');
  Check(Pos('display(= lr((200)) dot 2)',WithValues)>0,'display-style substitution row');
  Check(Pos('#text(size: 12pt)',WithValues)>0,'full-size equations');

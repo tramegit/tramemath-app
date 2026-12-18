@@ -17,23 +17,28 @@ content that can be gathered, reviewed and reused.
 The application source is **MIT licensed**. Bundled tools, libraries and fonts
 retain their own licences; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Current release: 0.7.0
+## Current release: 0.9.0
 
-- Native Free Pascal/Lazarus interface with source and PDF preview side by side.
+- Native Free Pascal/Lazarus Qt5 interface with source and PDF preview side by side.
+- Optional editor autocomplete with Tab, and independent dark page preview.
 - Unit-aware expressions, scalar functions, vector/matrix arithmetic, slicing,
   logical indexing, conditions, loops, named and captured anonymous functions.
 - Plot Editor with 19 2D commands, worksheet-data creation/editing, parameters,
   RGB pickers, style/marker/legend dropdowns and applicable-control validation.
-- Numbered headings, contents, covers with client fields, portrait/landscape,
+- Optional heading numbering, contents, covers with client fields, portrait/landscape,
   running headers/footers, configurable fonts and editable style profiles.
 - Markdown tables and templates with saved column widths; clipboard images with
-  naming and sizing; neighbouring includes; image-safe Save as; SMath import.
+  filename, width, alignment and caption controls.
+- Document-level `@include "part.calc"`, `@symbology` and local `@decimals`, `@sub` and `@nosub` settings.
+- SMath and Octave import, read-only code listings and Octave export with SI conversion notes.
 - Normal-size equation wrapping and vector/matrix continuation across pages.
 - Local PDF generation with Typst, and DOCX/ODT reports with editable equations
   through Pandoc. Office reports are snapshots; recalculation stays in `.calc`.
 - An illustrated **34-lesson, example-led tutorial** with executable worksheets.
 
-This is a practical language subset, not a complete MATLAB/Octave implementation.
+GNU Octave compatibility takes priority when implementing or changing language semantics. Use the installed Octave as the reference for values, shape, indexing and exported scripts. Run `make test-octave-reductions` in `native` to compare array reductions.
+
+Since 0.8.0-5, `sum`, `mean`, `any` and `all` reduce along the first non-singleton dimension. Use `sum(A(:))` for the global total formerly returned by `sum(A)` on matrices. The engine implements a subset of GNU Octave.
 3D plots, tablet sketches and variable-driven parametric drawings are planned
 work, not current features. Landscape PDF pages can be used for presentations;
 there is no slide-animation or PowerPoint editor.
@@ -43,9 +48,19 @@ there is no slide-animation or PowerPoint editor.
 Use the local Debian package on a compatible amd64 Ubuntu 24.04 / Mint 22 system:
 
 ```sh
-sudo apt install ./dist/tramemath_0.7.0-1_amd64.deb
+sudo apt install ./dist/tramemath_0.9.0-1_amd64.deb
 tramemath
 ```
+
+For compatible RPM-based distributions (x86_64, Qt 5.15, glibc ≥ 2.34):
+
+```sh
+sudo dnf install ./dist/tramemath-0.9.0-1.x86_64.rpm
+```
+
+The RPM contains the tested Debian payload and was verified for package integrity
+and extracted file contents. Native installation on a Fedora or openSUSE system
+has not yet been validated. See [release notes](RELEASE-0.9.0.md).
 
 Or run the built application in the source tree:
 
@@ -55,7 +70,7 @@ Or run the built application in the source tree:
 ./native/bin/tramemath /path/to/report.calc
 ```
 
-The desktop uses GTK2/X11 or XWayland, Poppler GLib/Cairo and DejaVu fonts.
+The desktop uses Qt 5 Widgets with the Fusion style, Poppler GLib/Cairo and DejaVu fonts.
 Typst and Pandoc run as bundled local tools. Python, a browser, Octave, LaTeX and
 LibreOffice are not application runtime requirements.
 
@@ -88,9 +103,11 @@ Plain text, units and source calculations remain reviewable together.
 
 ## Build and verify
 
-The project uses Free Pascal 3.2.2 and Lazarus 4.8/LCL GTK2. Install the compiler,
-Lazarus GTK2 development packages, Poppler GLib development/runtime libraries,
-DejaVu fonts and standard Debian packaging tools for your distribution. Keep
+The default Lazarus project targets Qt5. Keep the local Qt5Pas shared library beside the executable. See [QT5.md](QT5.md) for details.
+
+The project uses Free Pascal 3.2.2 and Lazarus 4.8/LCL Qt5. Install the compiler,
+Lazarus LCL sources, Qt5 development packages, qmake, the Qt5 X11Extras runtime, Poppler GLib development/runtime libraries,
+LAPACK development library (liblapack-dev), DejaVu fonts and standard Debian packaging tools for your distribution. Keep
 `native/bin/typst` and `native/bin/pandoc` beside the application. The source
 archive does not contain these third-party executables; their official versions,
 sources, licences and checksums are recorded in `native/licenses/`.
@@ -98,7 +115,10 @@ sources, licences and checksums are recorded in `native/licenses/`.
 ```sh
 make all                 # native application and CLI
 make test                # mathematics, units, programming and FEM regressions
+make test-engineering    # numeric values and shapes against GNU Octave + Typst PDFs
+make test-engineering-doc # CSV/TSV and project checks
 make test-examples       # every nested .calc; normal + substitution PDF/bounds checks
+make test-qt5            # light/dark theme and multi-page plot scrolling
 make test-layout         # PDF geometry, wrapping and array continuation
 make test-office         # editable Office content and container integrity
 make test-plot-editor    # requires a display; includes every graph in the gallery

@@ -3,7 +3,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 rm -rf "$ROOT/build"
 find "$ROOT/bin" -maxdepth 1 -type f -name 'test*' -delete
-find "$ROOT/bin" -maxdepth 1 -type f \( -name auditsmath -o -name capturesitegui -o -name capturedocgui \) -delete
+find "$ROOT/bin" -maxdepth 1 -type f \( -name auditsmath -o -name captureimportvideo -o -name capturesitegui -o -name capturedocgui \) -delete
 # FPC linker response files are not application resources.
 find "$ROOT/bin" -maxdepth 1 -type f -name 'link[0-9]*.res' -delete
 # Preview folders are disposable, but a running application may still use one.

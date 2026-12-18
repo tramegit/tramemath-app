@@ -97,8 +97,9 @@ begin
  for I:=0 to Preview.ControlCount-1 do begin Image:=TImage(Preview.Controls[I]); if Image.Visible then Inc(N); if Image.Tag=2 then Check(Abs(Image.Top-Preview.VertScrollBar.Position-12)<=2,'continuous preview position: top='+IntToStr(Image.Top)+', scroll='+IntToStr(Preview.VertScrollBar.Position)) end;
  Check(N=Preview.ControlCount,'continuous mode shows all pages'); Single.Checked:=True; Fit.Click; VisiblePage(2);
  for I:=0 to Preview.ControlCount-1 do if Preview.Controls[I].Visible then Check(Preview.Controls[I].Height<=Preview.ClientHeight,'selected page fits viewport');
- SelectFile('b-data.calc'); Editor.CaretXY:=Point(1,Editor.Lines.Count); Browser.Tree.PopupMenu.Items[2].Click;
- Check(Pos('>> include "b-data.calc" <<',Editor.Text)>0,'CALC include directive inserted'); SaveButton.Click;
+ Editor.Text:=Editor.Text+LineEnding+'>>'+LineEnding+'lengthValue = shared*2'+LineEnding+'<<';
+ SelectFile('b-data.calc'); Editor.LogicalCaretXY:=Point(5,Editor.Lines.IndexOf('lengthValue = shared*2')+1); Browser.Tree.PopupMenu.Items[2].Click;
+ Check(Pos('@include "b-data.calc"'+LineEnding+'>>'+LineEnding+'lengthValue = shared*2',Editor.Text)>0,'CALC include outside calculation block'); SaveButton.Click;
  SelectFile('b-data.calc'); ModalAction(1,'Rename Calculation','b-shared.calc',mrCancel);
  Check(FileExists(Browser.Directory+'b-data.calc'),'cancel rename retains file');
  SelectFile('b-data.calc'); ModalAction(1,'Rename Calculation','b-shared.calc',mrOK);

@@ -25,7 +25,7 @@ begin
  if C.Name='SinglePage' then Single:=TCheckBox(C);
  if C.Name='AutomaticCalculation' then AutoRender:=TCheckBox(C);
  if C.Name='HideDocumentSettings' then Hide:=TCheckBox(C);
- if C.Caption='Editor dark mode' then Dark:=TCheckBox(C);
+ if C.Caption='Dark mode' then Dark:=TCheckBox(C);
  if C.Caption='Line numbers' then Numbers:=TCheckBox(C);
  end;
  if (C is TLabel) and ((Pos('Preview updated',C.Caption)=1) or (Pos('Error',C.Caption)=1)) then Status:=TLabel(C);

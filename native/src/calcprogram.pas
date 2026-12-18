@@ -19,6 +19,7 @@ type
    Plot:TCalcPlot; PlotIndex:Integer; ActiveOutput:TStrings;
    PendingText:string;
    OwnContext,LibraryRegistration,SuppressResults:Boolean; Flow:Integer; LoopDepth:Integer;
+   function AnonymousFunction(const Params,Body:string):TQuantity;
    function ReferenceFunction(const Name:string):TQuantity;
    procedure KeepFunction(const Name:string; F:TProgramFunction);
    procedure EnsureLibraryFunction(const Name:string);
@@ -35,9 +36,10 @@ type
    destructor Destroy; override;
    procedure SetLibraryDeclarations(Declarations:TStrings);
    procedure RegisterDeclarations(Lines:TStrings);
-   procedure RegisterDocumentFunctions(const Source:string);
+   procedure RegisterDocumentFunctions(const Source:string; const FileName:string=''; Offset:Integer=0);
    function Execute(Lines:TStrings):TStringList;
  end;
+function BlockErrorLine(const Diagnostic:string; Count:Integer):Integer;
 implementation
 uses FunctionLibrary,ProgramLines,CalcConsole,CalcSyntax;
 procedure TCalcProgram.SetCancellation(Cancel:TThread);
@@ -52,10 +54,10 @@ begin Captured.Free; Args.Free; Body.Free; inherited end;
 constructor TCalcProgram.Create(AEngine:TCalcEngine; LoadLibrary:Boolean);
 begin OutputHints:=TStringList.Create; Plot:=TCalcPlot.Create; PlotIndex:=-1; Engine:=AEngine; Functions:=TStringList.Create; Functions.CaseSensitive:=True; FunctionOwners:=TObjectList.Create(True);
  if LoadLibrary then LibrarySources:=LibraryDeclarations else LibrarySources:=TStringList.Create;
- Budget:=TExecutionBudget.Create; OwnContext:=True; Engine.OnFunction:=@CallFunction; Engine.OnFunctionReference:=@ReferenceFunction end;
+ Budget:=TExecutionBudget.Create; OwnContext:=True; Engine.OnFunction:=@CallFunction; Engine.OnFunctionReference:=@ReferenceFunction; Engine.OnAnonymous:=@AnonymousFunction end;
 destructor TCalcProgram.Destroy;
 begin
- OutputHints.Free; Plot.Free; Engine.OnFunction:=nil; Engine.OnFunctionReference:=nil; Functions.Free;
+ OutputHints.Free; Plot.Free; Engine.OnFunction:=nil; Engine.OnFunctionReference:=nil; Engine.OnAnonymous:=nil; Functions.Free;
  if OwnContext then begin FunctionOwners.Free; Budget.Free; LibrarySources.Free end;
  inherited end;
 function Clean(const S:string):string;
@@ -80,6 +82,21 @@ var I:Integer;
 begin
  if FunctionOwners.Count>=MaxFunctionDefinitions then raise Exception.Create('Function definition limit of '+IntToStr(MaxFunctionDefinitions)+' exceeded.');
  FunctionOwners.Add(F); I:=Functions.IndexOf(Name); if I<0 then Functions.AddObject(Name,F) else Functions.Objects[I]:=F;
+end;
+function TCalcProgram.AnonymousFunction(const Params,Body:string):TQuantity;
+var F:TProgramFunction; I:Integer; Q:TQuantity; Name:string; Validator:TCalcEngine;
+begin
+ if Trim(Body)='' then raise Exception.Create('Missing anonymous function expression');
+ F:=TProgramFunction.Create;
+ try
+  F.Args.StrictDelimiter:=True; F.Args.Delimiter:=','; F.Args.DelimitedText:=Params;
+  F.OutputName:='__anonymous_result'; F.Captured:=TCalcEngine.Create; F.Captured.CopyContextFrom(Engine);
+  for I:=0 to Functions.Count-1 do if not F.Captured.HasVariable(Functions[I]) then begin Q:=Scalar(0); Q.FunctionRef:=Functions.Objects[I]; Q.FunctionName:=Functions[I]; F.Captured.Define(Functions[I],Q) end;
+  Validator:=TCalcEngine.Create;
+  try Validator.AllowUnitVariables:=True; for I:=0 to F.Args.Count-1 do begin F.Args[I]:=Trim(F.Args[I]); Validator.Define(F.Args[I],Scalar(0)); if F.Args.IndexOf(F.Args[I])<>I then raise Exception.Create('Duplicate parameter') end finally Validator.Free end;
+  F.Body.Add(F.OutputName+' = '+Body); Name:='__inline_anon_'+IntToStr(FunctionOwners.Count); KeepFunction(Name,F);
+ except F.Free; raise end;
+ Result:=Scalar(0); Result.FunctionRef:=F; Result.FunctionName:=Name
 end;
 function TCalcProgram.ReferenceFunction(const Name:string):TQuantity;
 var I:Integer;
@@ -111,7 +128,7 @@ begin
  try
  Child.Functions.Assign(Functions); Child.Budget.Free; Child.LibrarySources.Free; Child.FunctionOwners.Free;
  Child.LibrarySources:=LibrarySources; Child.OwnContext:=False; Child.FunctionOwners:=FunctionOwners; Child.Budget:=Budget; Child.SuppressResults:=True;
- if F.Captured<>nil then E.CopyContextFrom(F.Captured); E.DecimalPlaces:=Engine.DecimalPlaces; E.SMathZeroCompatibility:=Engine.SMathZeroCompatibility;
+ if F.Captured<>nil then E.CopyContextFrom(F.Captured); E.OnConversion:=Engine.OnConversion; E.DecimalPlaces:=Engine.DecimalPlaces; E.SMathZeroCompatibility:=Engine.SMathZeroCompatibility;
  E.AllowUnitVariables:=True;
  for J:=0 to High(Args) do E.Define(F.Args[J],Args[J]);
  Child.Run(F.Body,0,F.Body.Count-1,Ignored);
@@ -162,7 +179,7 @@ begin
  JoinNext:=EndsStr('|',S) and not EndsStr('||',S);
  if JoinNext then S:=Trim(Copy(S,1,Length(S)-1));
  Silent:=EndsStr(';',S); S:=Clean(S); W:=WordOf(S);
- if JoinNext and (Silent or AnsiMatchStr(W,['if','elseif','else','for','while','function','end','endif','endfor','endwhile','endfunction','break','continue','return','printf','fprintf','polyout','figure','plot','fill','line','grid','hold','title','xlabel','ylabel'])) then
+ if JoinNext and (Silent or AnsiMatchStr(W,['if','elseif','else','for','while','function','end','endif','endfor','endwhile','endfunction','switch','case','otherwise','endswitch','try','catch','end_try_catch','assert','break','continue','return','printf','fprintf','polyout','figure','plot','fill','line','grid','hold','title','xlabel','ylabel'])) then
  raise Exception.Create('A trailing | requires a visible calculation or disp result.');
  if Pos('=@(',StringReplace(S,' ','',[rfReplaceAll]))>0 then begin
  EqualPos:=Pos('=',S); Name:=Trim(Copy(S,1,EqualPos-1)); Header:=Trim(Copy(S,EqualPos+1,MaxInt));
@@ -217,12 +234,12 @@ begin
  Inc(I); Continue;
  end;
 
- if (W='if') or (W='for') or (W='while') or (W='function') then begin
+ if AnsiMatchStr(W,['if','for','while','function','switch','try']) then begin
  Depth:=0; EndLine:=-1;
  for J:=I+1 to Last do begin
  Header:=WordOf(Clean(Lines[J]));
- if (Header='if') or (Header='for') or (Header='while') or (Header='function') then Inc(Depth)
- else if (Header='end') or (Header='endif') or (Header='endfor') or (Header='endwhile') or (Header='endfunction') then begin
+ if AnsiMatchStr(Header,['if','for','while','function','switch','try']) then Inc(Depth)
+ else if AnsiMatchStr(Header,['end','endif','endfor','endwhile','endfunction','endswitch','end_try_catch']) then begin
  if Depth=0 then begin EndLine:=J; Break end; Dec(Depth) end;
  end;
  if EndLine<0 then raise Exception.Create('Block '+W+' is missing end');
@@ -260,10 +277,48 @@ begin
  BranchStart:=J+1;
  if Name='elseif' then Condition:=Trim(Copy(Header,7,MaxInt)) else Condition:='';
  end;
- if (Name='if') or (Name='for') or (Name='while') or (Name='function') then Inc(Depth)
- else if (Name='end') or (Name='endif') or (Name='endfor') or (Name='endwhile') or (Name='endfunction') then Dec(Depth);
+ if AnsiMatchStr(Name,['if','for','while','function','switch','try']) then Inc(Depth)
+ else if AnsiMatchStr(Name,['end','endif','endfor','endwhile','endfunction','endswitch','end_try_catch']) then Dec(Depth);
  end;
  finally Branches.Free end;
+ end else if W='switch' then begin
+  Initial:=Engine.Eval(Trim(Copy(S,7,MaxInt))); RequireScalar(Initial); RequireReal(Initial);
+  BranchStart:=-1; Depth:=0; Taken:=False; Condition:='';
+  for J:=I+1 to EndLine do begin
+   Header:=Clean(Lines[J]); Name:=WordOf(Header);
+   if (Depth=0) and ((Name='case') or (Name='otherwise') or (J=EndLine)) then begin
+    if (BranchStart>=0) and not Taken then begin
+     if Condition='' then Taken:=True else begin
+      Q:=Engine.Eval(Condition); RequireScalar(Q); RequireReal(Q); AlignZeroDimensions(Q,Initial);
+      Taken:=Compatible(Q,Initial) and (Q.V=Initial.V)
+     end;
+     if Taken then begin Run(Lines,BranchStart,J-1,Output); Break end
+    end;
+    BranchStart:=J+1; if Name='case' then Condition:=Trim(Copy(Header,5,MaxInt)) else Condition:='';
+   end;
+   if AnsiMatchStr(Name,['if','for','while','function','switch','try']) then Inc(Depth)
+   else if AnsiMatchStr(Name,['end','endif','endfor','endwhile','endfunction','endswitch','end_try_catch']) then Dec(Depth);
+  end;
+ end else if W='try' then begin
+  Depth:=0; BranchStart:=-1;
+  for J:=I+1 to EndLine-1 do begin
+   Header:=Clean(Lines[J]); Name:=WordOf(Header);
+   if (Depth=0) and (Name='catch') then begin
+    if Header<>'catch' then raise Exception.Create('Only catch without an exception variable is supported');
+    BranchStart:=J; Break
+   end;
+   if AnsiMatchStr(Name,['if','for','while','function','switch','try']) then Inc(Depth)
+   else if AnsiMatchStr(Name,['end','endif','endfor','endwhile','endfunction','endswitch','end_try_catch']) then Dec(Depth)
+  end;
+  if BranchStart<0 then raise Exception.Create('try requires catch');
+  try Run(Lines,I+1,BranchStart-1,Output)
+  except
+   on E:EAbort do raise;
+   on E:Exception do begin
+    if (Budget.Steps>=MaxExecutionSteps) or (Budget.Depth>=32) then raise;
+    Run(Lines,BranchStart+1,EndLine-1,Output)
+   end
+  end;
  end else if W='while' then begin
  Condition:=Trim(Copy(S,6,MaxInt));
  while Truth(Condition) do begin Step; RunLoopBody; if Flow=3 then Exit; if Flow=1 then begin Flow:=0; Break end; Flow:=0 end;
@@ -297,10 +352,18 @@ begin
  I:=EndLine+1; if Flow<>0 then Exit; Continue;
  end;
  case W of
+ 'assert':begin
+  if not StartsStr('(',Trim(Copy(S,7,MaxInt))) or not EndsStr(')',S) then raise Exception.Create('Use assert(condition)');
+  Header:=Trim(Copy(S,7,MaxInt)); Header:=Copy(Header,2,Length(Header)-2);
+  Q:=Engine.Eval(Header); RequireReal(Q); RequireNumeric(Q);
+  if not Compatible(Q,Scalar(0)) then raise Exception.Create('Assertion requires dimensionless condition');
+  if Q.IsVector then begin for K:=0 to High(Q.Items) do if Q.Items[K].V=0 then raise Exception.Create('Assertion failed: '+Header) end
+  else if Q.V=0 then raise Exception.Create('Assertion failed: '+Header)
+ end;
  'break':begin if LoopDepth=0 then raise Exception.Create('break outside a loop'); Flow:=1; Exit end;
  'continue':begin if LoopDepth=0 then raise Exception.Create('continue outside a loop'); Flow:=2; Exit end;
  'return':begin if Budget.Depth=0 then raise Exception.Create('return outside a function'); Flow:=3; Exit end;
- 'else','elseif','end','endif','endfor','endwhile','endfunction':raise Exception.Create('Unexpected block command: '+W);
+ 'else','elseif','case','otherwise','catch','end','endif','endfor','endwhile','endfunction','endswitch','end_try_catch':raise Exception.Create('Unexpected block command: '+W);
  else begin
  if (W='disp') and StartsStr('(',Trim(Copy(S,5,MaxInt))) and EndsStr(')',S) then begin
  DisplayValue:=Trim(Copy(S,5,MaxInt)); DisplayValue:=Trim(Copy(DisplayValue,2,Length(DisplayValue)-2));
@@ -315,7 +378,7 @@ begin
  end;
  end end;
  Inc(I);
- except on E:Exception do begin if E is EArrayScalarOperation then raise EArrayScalarOperation.CreateFmt('calculation line %d: %s',[I+1,E.Message]); raise Exception.CreateFmt('calculation line %d: %s',[I+1,E.Message]) end end;
+ except on E:Exception do begin if E is EAbort then raise; if E is EArrayScalarOperation then raise EArrayScalarOperation.CreateFmt('calculation line %d: %s',[I+1,E.Message]); raise Exception.CreateFmt('calculation line %d: %s',[I+1,E.Message]) end end;
  end;
 end;
 procedure TCalcProgram.SetLibraryDeclarations(Declarations:TStrings);
@@ -332,30 +395,48 @@ begin
  J:=I+1; Inner:=0;
  while J<Prepared.Count do begin
  W:=WordOf(Clean(Trim(Prepared[J])));
- if AnsiMatchStr(W,['if','for','while','function']) then Inc(Inner)
- else if AnsiMatchStr(W,['end','endif','endfor','endwhile','endfunction']) then begin if Inner=0 then Break; Dec(Inner) end;
+ if AnsiMatchStr(W,['if','for','while','function','switch','try']) then Inc(Inner)
+ else if AnsiMatchStr(W,['end','endif','endfor','endwhile','endfunction','endswitch','end_try_catch']) then begin if Inner=0 then Break; Dec(Inner) end;
  Inc(J);
  end;
  if J>=Prepared.Count then raise Exception.CreateFmt('calculation line %d: Block function is missing end',[I+1]);
  Run(Prepared,I,J,Ignored); I:=J+1; Continue;
  end;
- if AnsiMatchStr(W,['if','for','while','function']) then Inc(Depth)
- else if AnsiMatchStr(W,['end','endif','endfor','endwhile','endfunction']) and (Depth>0) then Dec(Depth);
+ if AnsiMatchStr(W,['if','for','while','function','switch','try']) then Inc(Depth)
+ else if AnsiMatchStr(W,['end','endif','endfor','endwhile','endfunction','endswitch','end_try_catch']) and (Depth>0) then Dec(Depth);
  Inc(I);
  end;
  finally Ignored.Free; Prepared.Free end;
 end;
-procedure TCalcProgram.RegisterDocumentFunctions(const Source:string);
-var Lines,Code:TStringList; I:Integer; S:string; InBlock,Hidden:Boolean;
+function BlockErrorLine(const Diagnostic:string; Count:Integer):Integer;
+const Prefix='calculation line ';
+begin
+ Result:=0;
+ if not StartsStr(Prefix,Diagnostic) then Exit;
+ Result:=StrToIntDef(Copy(Diagnostic,Length(Prefix)+1,Pos(':',Diagnostic)-Length(Prefix)-1),0);
+ if (Result<1) or (Result>Count) then Result:=0;
+end;
+
+procedure TCalcProgram.RegisterDocumentFunctions(const Source:string; const FileName:string=''; Offset:Integer=0);
+var Lines,Code:TStringList; I:Integer; S:string; InBlock,Hidden,Listing:Boolean;
 begin
  Lines:=TStringList.Create; Code:=TStringList.Create;
  try
- Lines.Text:=Source; InBlock:=False;
+ Lines.Text:=Source; InBlock:=False; Listing:=False;
  for I:=0 to Lines.Count-1 do begin
  S:=Trim(Lines[I]);
+ if Listing then begin if S='<<' then Listing:=False; Continue end;
  if not InBlock then begin
+ if S='>> source' then begin Listing:=True; Continue end;
  if IsCalculationBlockStart(S,Hidden) then begin InBlock:=True; Code.Clear end;
- end else if S='<<' then begin RegisterDeclarations(Code); Code.Clear; InBlock:=False end
+ end else if S='<<' then begin
+  try RegisterDeclarations(Code)
+  except on E:Exception do begin
+   if FileName='' then raise;
+   raise Exception.CreateFmt('%s:%d: %s',[ExtractFileName(FileName),Offset+I-Code.Count+BlockErrorLine(E.Message,Code.Count),E.Message]);
+  end end;
+  Code.Clear; InBlock:=False
+ end
  else Code.Add(Lines[I]);
  end;
  finally Code.Free; Lines.Free end;

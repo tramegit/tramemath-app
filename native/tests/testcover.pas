@@ -43,7 +43,7 @@ begin
  Reject('---'+#10+'cover-image: missing.png'+#10+'---'+#10+'@cover','cover-image: image not found');
  Reject('---'+#10+'client-image: ../outside.png'+#10+'---'+#10+'@cover','client-image: image is outside');
  Reject('---'+#10+'cover-image: /tmp/logo.png'+#10+'---'+#10+'@cover','relative to the document folder');
- L.Text:='@cover'; L.SaveToFile(Folder+'included.calc'); Reject('>> include "included.calc" <<','main document');
+ L.Text:='@cover'; L.SaveToFile(Folder+'included.calc'); Reject('@include "included.calc"','main document');
  L.Text:='>> hidden'+#10+'a=2'+#10+'<<'+#10+'@cover'+#10+'Result >>a<<'; D:=BuildDocument(L.Text,Folder+'test.calc');
  Check(Pos('$2$',D)>0,'hidden preparation before cover executes normally');
  ReadMetadata('# No metadata',M,Body,Header); Check(M.Language='en','default document language');
@@ -60,8 +60,8 @@ begin
  M.Language:='en'; D:=BuildDocument(WriteMetadata(Source,M),Folder+'test.calc');
  Check((Pos('PROJECT',D)>0) and (Pos('CLIENT',D)>0) and (Pos('AUTHOR',D)>0) and (Pos('DATE',D)>0) and (Pos('REVISION',D)>0),'English cover labels');
  ReadMetadata('---'+#10+'language: "ES"'+#10+'---',M,Body,Header); Check(M.Language='es','quoted and uppercase language normalized');
- Reject('---'+#10+'language: fr'+#10+'---','language must be en, pt or es');
- Reject('---'+#10+'language:'+ #10+'---','language must be en, pt or es');
+ Reject('---'+#10+'language: xx'+#10+'---','Unsupported document language');
+ Reject('---'+#10+'language:'+ #10+'---','Unsupported document language');
  Reject('---'+#10+'language: en'+#10+'language: pt'+#10+'---','Duplicate metadata field: language');
  WriteLn(Checks,' cover metadata, directives and layout checks passed');
  finally L.Free; DeleteFile(Folder+'company.svg'); DeleteFile(Folder+'client.svg'); DeleteFile(Folder+'included.calc'); RemoveDir(ExcludeTrailingPathDelimiter(Folder)) end;

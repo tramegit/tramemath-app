@@ -22,7 +22,7 @@ PRIVATE_VALUE = 999;
 L = 4m;
 q = 5kN/m;
 <<
->> include "include.calc" <<
+@include "include.calc"
 >>
 M_max = q*L^2/8 % kN*m % Maximum moment
 alpha = sqrt(2) % Greek quantity

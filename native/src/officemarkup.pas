@@ -14,7 +14,7 @@ function OfficeCover(const M:TDocumentMetadata; const SourceFile,Root,Assets:str
 function RasterOfficeImage(const Path,Assets:string; ForcePNG:Boolean=False):string;
 procedure OfficeRun(const Executable:string; const Args:array of string; const Directory:string; out Log:string);
 implementation
-uses SysUtils,StrUtils,Math,Process,OfficeMath,MD5,FPImage,FPReadPNG,FPReadJPEG;
+uses SystemSettings,SysUtils,StrUtils,Math,Process,OfficeMath,MD5,FPImage,FPReadPNG,FPReadJPEG;
 type TOfficeThreadAccess=class(TThread);
 threadvar Cancellation:TThread;
 procedure SetOfficeExportCancellation(Thread:TThread);
@@ -102,7 +102,7 @@ begin
  while (K<=Length(Width)) and (Width[K] in ['0'..'9','.']) do Inc(K);
  V:=StrToFloat(Copy(Width,1,K-1),F); Units:=Copy(Width,K,MaxInt); Factor:=1;
  case Units of '%':Factor:=AvailableWidth/100; 'cm':Factor:=10; 'in':Factor:=25.4; 'pt':Factor:=25.4/72 end;
- Result:=FloatToStr(Min(AvailableWidth,V*Factor),F)+'mm';
+ if Units='%' then Result:=FloatToStr(V*Factor,F)+'mm' else Result:=FloatToStr(Min(AvailableWidth,V*Factor),F)+'mm';
 end;
 function OfficeImage(const Ref:TImageReference; const SourceFile,Root,Assets:string; AvailableWidth:Double):string;
 var Path,Width:string; V:Double; F:TFormatSettings;
@@ -140,14 +140,14 @@ var Ref:TImageReference; Logos:TStringList; ProjectLabel,ClientLabel,AuthorLabel
  end;
 
 begin
- Result:='::: {.tm-cover-start}'+LineEnding+':::'+LineEnding+LineEnding; ProjectLabel:='Project'; ClientLabel:='Client'; AuthorLabel:='Author'; DateLabel:='Date'; RevisionLabel:='Revision';
- case M.Language of
- 'pt':begin ProjectLabel:='Projeto'; ClientLabel:='Cliente'; AuthorLabel:='Autor'; DateLabel:='Data'; RevisionLabel:='Revisão' end;
- 'es':begin ProjectLabel:='Proyecto'; ClientLabel:='Cliente'; AuthorLabel:='Autor'; DateLabel:='Fecha'; RevisionLabel:='Revisión' end;
- end;
+ Result:='::: {.tm-cover-start}'+LineEnding+':::'+LineEnding+LineEnding; ProjectLabel:=ReportLabel(M.Language,rfProject);
+ ClientLabel:=ReportLabel(M.Language,rfClient);
+ AuthorLabel:=ReportLabel(M.Language,rfAuthor);
+ DateLabel:=ReportLabel(M.Language,rfDate);
+ RevisionLabel:=ReportLabel(M.Language,rfRevision);
  Logos:=TStringList.Create; try Logo(M.CoverImage); Logo(M.ClientImage); if Logos.Count>0 then Result+=StringReplace(OfficeColumns(Logos),'tm-parallel','tm-cover-logos',[]); finally Logos.Free end;
  if M.Company<>'' then Result+=OfficeText(M.Company)+LineEnding+LineEnding;
- Result+='::: {custom-style="Title"}'+LineEnding+OfficeText(M.Title)+LineEnding+':::'+LineEnding+LineEnding;
+ Result+='::: {custom-style="Title"}'+LineEnding+OfficeText(IfThen(M.Title='',ReportLabel(M.Language,rfReport),M.Title))+LineEnding+':::'+LineEnding+LineEnding;
  if M.Subtitle<>'' then Result+='::: {custom-style="Subtitle"}'+LineEnding+OfficeText(M.Subtitle)+LineEnding+':::'+LineEnding+LineEnding;
  Detail(ProjectLabel,M.Project); Detail(ClientLabel,M.Client); Detail(AuthorLabel,M.Author); Detail(DateLabel,M.Date); Detail(RevisionLabel,M.Revision);
  Result+='::: {.tm-pagebreak}'+LineEnding+':::'+LineEnding+LineEnding;

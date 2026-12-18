@@ -68,7 +68,7 @@ begin
  Source:='>> hidden'+#10+'v='+Vector+' %kN% Loads'+#10+'<<'+#10;
  InlineMode:=False; CheckColumns:=False;
  Render('short','>> v=[1 2 3] <<',True,False);
- Render('portrait','>> v='+Vector+' %kN% Vector description <<',False,True,2);
+ Render('portrait','>> v='+Vector+' %kN% Vector description <<',False,True,1);
  Render('substitution',Source+'>> w=v+v %kN% Substitution description <<',True,True,2);
  Render('fraction',Source+'>> w=v/2 %kN% Fraction description <<',True,True,1);
  Render('landscape','---'+#10+'orientation: landscape'+#10+'---'+#10+Source+'>> w=v+v %kN% Wide page <<',True,True,2);

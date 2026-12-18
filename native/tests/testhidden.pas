@@ -53,7 +53,7 @@ begin
  Check(Pos('VISIBLE_DESCRIPTION',D)>0,'unit and description syntax unchanged');
  L.Text:='% INCLUDED_COMMENT'+#10+'>> hidden'+#10+'included=7m %m% INCLUDED_SECRET'+#10+'<<'+#10+'Included visible';
  L.SaveToFile(Folder+'part.calc');
- D:=Render('>> include "part.calc" <<'+#10+'Result >> included %m% <<');
+ D:=Render('@include "part.calc"'+#10+'Result >> included %m% <<');
  Check(Pos('$7 thin',D)>0,'included hidden variables shared');
  Check(Pos('Included visible',D)>0,'included visible text preserved');
  Check((Pos('INCLUDED_SECRET',D)=0) and (Pos('INCLUDED_COMMENT',D)=0),'included hidden output and comments suppressed');

@@ -12,14 +12,14 @@ type
  public
   TitleEdit,SubtitleEdit,AuthorEdit,DateEdit:TEdit;
   ProjectEdit,CompanyEdit,RevisionEdit,ClientEdit,CoverImageEdit,ClientImageEdit:TEdit;
-  CoverCheck:TCheckBox; LanguageCombo:TComboBox; DocumentDirectory:string;
+  CoverCheck:TCheckBox; DocumentLanguage:string; DocumentDirectory:string;
   constructor Create(AOwner:TComponent); override;
   procedure LoadMetadata(const M:TDocumentMetadata);
   function EditedMetadata:TDocumentMetadata;
  end;
 implementation
 constructor TMetadataDialog.Create(AOwner:TComponent);
-var OKButton,CancelButton:TDarkCommand; Help,LanguageLabel:TLabel; Browse:TButton;
+var OKButton,CancelButton:TDarkCommand; Help:TLabel; Browse:TButton;
  function Field(const CaptionText:string; X,Y,W:Integer):TEdit;
  var LabelControl:TLabel;
  begin
@@ -39,10 +39,10 @@ begin
  Browse:=TButton.Create(Self); Browse.Parent:=Self; Browse.SetBounds(358,358,32,29); Browse.Caption:='…'; Browse.Tag:=0; Browse.OnClick:=@BrowseImage; Browse.Hint:='Choose the company or cover logo from the document folder'; Browse.ShowHint:=True;
  Browse:=TButton.Create(Self); Browse.Parent:=Self; Browse.SetBounds(748,358,32,29); Browse.Caption:='…'; Browse.Tag:=1; Browse.OnClick:=@BrowseImage; Browse.Hint:='Choose the client logo from the document folder'; Browse.ShowHint:=True;
  CoverCheck:=TCheckBox.Create(Self); CoverCheck.Name:='CoverPage'; CoverCheck.Parent:=Self; CoverCheck.SetBounds(20,416,190,24); CoverCheck.Caption:='Cover page'; CoverCheck.Hint:='Insert or remove @cover. The cover has no page number; the following page starts at 1.'; CoverCheck.ShowHint:=True;
- LanguageLabel:=TLabel.Create(Self); LanguageLabel.Parent:=Self; LanguageLabel.SetBounds(260,420,110,20); LanguageLabel.Caption:='Field language';
- LanguageCombo:=TComboBox.Create(Self); LanguageCombo.Name:='DocumentLanguage'; LanguageCombo.Parent:=Self; LanguageCombo.SetBounds(380,412,250,29); LanguageCombo.Style:=csDropDownList;
- LanguageCombo.Items.Add('English (en)'); LanguageCombo.Items.Add('Portuguese (pt)'); LanguageCombo.Items.Add('Spanish (es)'); LanguageCombo.ItemIndex:=0;
- LanguageCombo.Hint:='Language of generated cover labels. Your text and the application interface are not translated.'; LanguageCombo.ShowHint:=True;
+
+
+
+
  Help:=TLabel.Create(Self); Help.Parent:=Self; Help.AutoSize:=False; Help.SetBounds(20,452,760,48); Help.WordWrap:=True;
  Help.Caption:='Optional fields are omitted when empty. Logos use paths relative to the document folder. The cover adapts to Portrait or Landscape and is excluded from the contents.';
  OKButton:=TDarkCommand.Create(Self); OKButton.Parent:=Self; OKButton.SetBounds(536,520,116,34); OKButton.Caption:='Apply'; OKButton.SetIcon(3); OKButton.OnClick:=@ApplyClick;
@@ -74,13 +74,13 @@ begin
  TitleEdit.Text:=M.Title; SubtitleEdit.Text:=M.Subtitle; AuthorEdit.Text:=M.Author; DateEdit.Text:=M.Date;
  ProjectEdit.Text:=M.Project; CompanyEdit.Text:=M.Company; RevisionEdit.Text:=M.Revision; ClientEdit.Text:=M.Client;
  CoverImageEdit.Text:=M.CoverImage; ClientImageEdit.Text:=M.ClientImage; CoverCheck.Checked:=M.CoverPage;
- case M.Language of 'pt':LanguageCombo.ItemIndex:=1; 'es':LanguageCombo.ItemIndex:=2; else LanguageCombo.ItemIndex:=0 end;
+ DocumentLanguage:=M.Language;
 end;
 function TMetadataDialog.EditedMetadata:TDocumentMetadata;
 begin
  Result:=Default(TDocumentMetadata); Result.Title:=TitleEdit.Text; Result.Subtitle:=SubtitleEdit.Text; Result.Author:=AuthorEdit.Text; Result.Date:=DateEdit.Text;
  Result.Project:=ProjectEdit.Text; Result.Company:=CompanyEdit.Text; Result.Revision:=RevisionEdit.Text; Result.Client:=ClientEdit.Text;
  Result.CoverImage:=Trim(CoverImageEdit.Text); Result.ClientImage:=Trim(ClientImageEdit.Text); Result.CoverPage:=CoverCheck.Checked;
- case LanguageCombo.ItemIndex of 1:Result.Language:='pt'; 2:Result.Language:='es'; else Result.Language:='en' end;
+ Result.Language:=DocumentLanguage;
 end;
 end.

@@ -6,6 +6,15 @@ procedure Check(B:Boolean; const Name:string);
 begin Inc(Tests); if not B then raise Exception.Create('FAILED: '+Name) end;
 procedure Value(const Expression,ExpectedExpression:string);
 begin Q:=E.Eval(Expression); Expected:=E.Eval(ExpectedExpression); Check(not Q.IsVector and Compatible(Q,Expected) and (Abs(Q.V-Expected.V)<1e-9),Expression) end;
+procedure Matrix(const Expression,ExpectedExpression:string);
+var I:Integer;
+begin
+ Q:=E.Eval(Expression); Expected:=E.Eval(ExpectedExpression);
+ Check(Q.IsVector and not Q.IsLogical and (Q.Rows=Expected.Rows) and (Q.Cols=Expected.Cols) and Compatible(Q,Expected),Expression+' shape and units');
+ for I:=0 to High(Q.Items) do
+  Check(Compatible(Q.Items[I],Expected.Items[I]) and (Abs(Q.Items[I].V-Expected.Items[I].V)<1e-9) and
+    (Abs(Q.Items[I].Im-Expected.Items[I].Im)<1e-9),Expression+' entry '+IntToStr(I))
+end;
 procedure Reject(const Expression:string);
 var Failed:Boolean;
 begin Failed:=False; try E.Eval(Expression) except Failed:=True end; Check(Failed,'reject '+Expression) end;
@@ -13,7 +22,20 @@ begin
  E:=TCalcEngine.Create;
  try
  Value('sum([1,2,3])','6'); Value('mean([1,2,3])','2'); Value('sum([1;2;3])','6'); Value('mean([-3,3])','0');
- Value('sum([])','0'); Reject('mean([])'); Reject('sum(1,2)'); Reject('mean(1)'); Reject('sum([1m,2s])');
+ Value('sum([])','0'); Reject('mean([])'); Value('sum(1,2)','1'); Value('mean(1)','1');
+ Reject('sum([1 2],0)'); Reject('mean([1 2],1.5)'); Reject('sum([1 2],2m)');
+ E.Statement('A=[1 2;3 4]');
+ Matrix('sum(A,3)','[1 2;3 4]'); Value('sum(zeros(0,0))','0');
+ Matrix('sum(A)','[4 6]'); Matrix('mean(A)','[2 3]');
+ Matrix('sum(A,1)','[4 6]'); Matrix('sum(A,2)','[3;7]'); Matrix('mean(A,2)','[1.5;3.5]');
+ Matrix('sum([1 2 3;4 5 6])','[5 7 9]'); Matrix('sum([1 2],1)','[1 2]');
+ Matrix('mean([1;2],2)','[1;2]'); Matrix('sum(A>1)','[1 2]');
+ Matrix('sum([1 2;3 4]*kN)','[4000 6000]*N');
+ Matrix('mean([1 2;3 4]*kN,2)','[1500;3500]*N');
+ Matrix('sum([1i 2;3 4i])','[3+1i 2+4i]');
+ Matrix('sum(zeros(0,3))','[0 0 0]');
+ Value('sum(A(:))','10'); Value('mean(A(:))','2.5');
+ Matrix('A','[1 2;3 4]'); Reject('sum([1m,2s])');
  E.Statement('Vrd1=100 %kN%First'); E.Statement('Vrd2=80000 %N%Second');
  E.Statement('values=[Vrd1,Vrd2] %kN%Resistances');
  Value('sum(values)','180kN'); Value('mean(values)','90kN'); Value('sum([1m,50cm])','1.5m'); Value('mean([1m,50cm])','75cm');

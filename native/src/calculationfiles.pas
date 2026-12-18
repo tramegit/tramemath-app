@@ -102,17 +102,10 @@ var Files:TObjectList; Paths,Visited,Stack,Created,Directories,Reserved:TStringL
  if InBlock then begin if S='<<' then InBlock:=False; Continue end;
  if StartsStr('%',S) then Continue;
  if IsCalculationBlockStart(S,Hidden) then begin InBlock:=True; Continue end;
- if StartsStr('>>',S) and EndsStr('<<',S) then begin
- B:=Trim(Copy(S,3,Length(S)-4));
- if StartsStr('include ',B) then begin
- Name:=Trim(Copy(B,9,MaxInt));
- if (Length(Name)<3) or (Name[1]<>'"') or (Name[Length(Name)]<>'"') then raise Exception.Create('include requires "file.calc"');
- Name:=Copy(Name,2,Length(Name)-2);
- if (ExtractFileName(Name)<>Name) or (ExtractFileExt(Name)<>'.calc') then raise Exception.Create('include accepts only a .calc filename in the same folder');
+ if DocumentInclude(S,Name) then begin
  Included:=AddFile(Name,True);
  if (Document<>nil) and (Document.Includes.IndexOf(Included)<0) then Document.Includes.Add(Included);
  Collect(Included.Data,Included.SourcePath,Depth+1,Included);
- end;
  Continue;
  end;
  Table:=nil; try IsTable:=TryParseTable(Lines,J,Table) except IsTable:=False end;
@@ -220,12 +213,9 @@ var Files:TObjectList; Paths,Visited,Stack,Created,Directories,Reserved:TStringL
  if InBlock then begin if S='<<' then InBlock:=False; Inc(J); Continue end;
  if StartsStr('%',S) then begin Inc(J); Continue end;
  if IsCalculationBlockStart(S,Hidden) then begin InBlock:=True; Inc(J); Continue end;
- if StartsStr('>>',S) and EndsStr('<<',S) then begin
- B:=Trim(Copy(S,3,Length(S)-4));
- if StartsStr('include ',B) then begin
+ if DocumentInclude(S,Name) then begin
  Q1:=Pos('"',Line); Q2:=RPos('"',Line); Name:=Copy(Line,Q1+1,Q2-Q1-1); Replacement:=MappedName(Name,True);
  if Replacement<>'' then Lines[J]:=Copy(Line,1,Q1)+Replacement+Copy(Line,Q2,MaxInt);
- end;
  Inc(J); Continue;
  end;
  Table:=nil; try IsTable:=TryParseTable(Lines,J,Table) except IsTable:=False end;

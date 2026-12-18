@@ -5,11 +5,12 @@ uses Classes, SysUtils, Math;
 const MaxArrayElements=262144;
 type
   EArrayScalarOperation = class(Exception);
-  TQuantity = record V,Im: Double; D: array[0..2] of Double; IsVector,IsLogical:Boolean; Rows,Cols:Integer; Items:array of TQuantity; FunctionRef:TObject; FunctionName:string end;
+  TQuantity = record V,Im: Double; D: array[0..2] of Double; IsVector,IsLogical:Boolean; Rows,Cols:Integer; Items:array of TQuantity; FunctionRef:TObject; FunctionName,TextValue:string; IsText:Boolean end;
   TQuantities = array of TQuantity;
   TArraySelector = record All:Boolean; Value:TQuantity end;
   TArraySelectors = array of TArraySelector;
   TFunctionCall = function(const Name:string; const Args:TQuantities):TQuantity of object;
+  TAnonymousReference = function(const Params,Body:string):TQuantity of object;
   TFunctionReference = function(const Name:string):TQuantity of object;
   TCalcEngine = class
   private
@@ -36,8 +37,10 @@ type
   public
     ShowSubstitution,SMathZeroCompatibility,AllowUnitVariables:Boolean;
     DecimalPlaces:Integer; { -1: automatic; display only, never arithmetic }
+    OnConversion:procedure(const Statement,Units:string; Factor:Double; ApplyScale:Boolean) of object;
     OnFunction:TFunctionCall;
     OnFunctionReference:TFunctionReference;
+    OnAnonymous:TAnonymousReference;
     constructor Create;
     destructor Destroy; override;
     function Eval(const S: string): TQuantity;
@@ -69,10 +72,11 @@ function ComplexQuantity(Re,Im:Double):TQuantity;
 function HasImaginary(const Q:TQuantity):Boolean;
 function PolynomialFormula(const Coefficients:TQuantity; const VariableName:string='x'; DecimalPlaces:Integer=-1):string;
 implementation
-uses CalcUnits,SymmetricEigen,ComplexValues,PolynomialNumerics,StrUtils;
+uses EngineeringLinear,CalcUnits,SymmetricEigen,ComplexValues,PolynomialNumerics,StrUtils;
 {$I calcarrays.inc}
 {$I calcarrayfunctions.inc}
 {$I calcpolynomials.inc}
+{$I engineeringiterative.inc}
 function Scalar(V: Double): TQuantity;
 begin Result:=Default(TQuantity); Result.V:=V end;
 function ComplexQuantity(Re,Im:Double):TQuantity;
@@ -94,7 +98,7 @@ begin
  if not B.IsVector and (B.V=0) and (B.Im=0) and Compatible(B,Scalar(0)) then B.D:=A.D;
 end;
 procedure RequireNumeric(const Q:TQuantity);
-begin if Q.FunctionRef<>nil then raise Exception.Create('A function reference cannot be used as a numeric value.') end;
+begin if Q.IsText then raise Exception.Create('Text is not a numeric value'); if Q.FunctionRef<>nil then raise Exception.Create('A function reference cannot be used as a numeric value.') end;
 procedure RequireScalar(const Q:TQuantity);
 begin RequireNumeric(Q); if Q.IsVector then raise EArrayScalarOperation.Create('This operation requires a scalar.') end;
 function QuantityText(const Q:TQuantity; Scale:Double):string;
@@ -276,31 +280,72 @@ begin
  finally Expr:=SavedExpr; P:=SavedP end;
 end;
 function TCalcEngine.Atom:TQuantity;
-var Start,I,SavedP:Integer; N:string; F:TFormatSettings; C:Char; CRoot:TComplexValue; Args,Outputs:TQuantities; Selectors:TArraySelectors; Item,Reference:TQuantity; J:Integer; HaveValue:Boolean; Columns,RowCount,RowWidth,OldDepth:Integer;
+var Start,I,SavedP:Integer; N,Params,Body:string; F:TFormatSettings; C,QuoteChar:Char; CRoot:TComplexValue; Args,Outputs:TQuantities; Selectors:TArraySelectors; Item,Reference:TQuantity; J:Integer; HaveValue:Boolean; Columns,RowCount,RowWidth,OldDepth,BlockRows,RI,CI,Base:Integer; RowBlock,Combined:TQuantity;
  function Arg:TQuantity;
  begin if Length(Args)<>1 then raise Exception.Create(N+' requires one argument'); Result:=Args[0]; RequireScalar(Result) end;
  function Angle:Double;
  begin RequireReal(Arg); Result:=Arg.V; if not Compatible(Arg,Scalar(0)) then raise Exception.Create('Function requires a dimensionless value') end;
 begin
  C:=Peek;
+ if C in [chr(39),'"'] then begin
+  QuoteChar:=C; Inc(P); Result:=Scalar(0); Result.IsText:=True;
+  while P<=Length(Expr) do begin
+   C:=Expr[P]; Inc(P); if C=QuoteChar then begin if (P<=Length(Expr)) and (Expr[P]=QuoteChar) then Inc(P) else Exit end;
+   Result.TextValue+=C
+  end; raise Exception.Create('Unterminated text argument')
+ end;
+ if C='@' then begin
+  Inc(P); if Peek='(' then begin
+   Inc(P); Start:=P; while (P<=Length(Expr)) and (Expr[P]<>')') do Inc(P);
+   if P>Length(Expr) then raise Exception.Create('Missing anonymous function parameter close');
+   Params:=Copy(Expr,Start,P-Start); Inc(P); Start:=P; J:=0;
+   while P<=Length(Expr) do begin
+    C:=Expr[P]; if C in ['(','['] then Inc(J)
+    else if C in [')',']'] then begin if J=0 then Break; Dec(J) end
+    else if (J=0) and (C=',') then Break;
+    Inc(P)
+   end;
+   Body:=Trim(Copy(Expr,Start,P-Start)); if SkipEval>0 then Exit(Scalar(0));
+   if not Assigned(OnAnonymous) then raise Exception.Create('Anonymous function needs a program context');
+   Exit(OnAnonymous(Params,Body))
+  end else begin
+   Start:=P; while (P<=Length(Expr)) and (Expr[P] in ['a'..'z','A'..'Z','_','0'..'9']) do Inc(P);
+   if SkipEval>0 then Exit(Scalar(0)); if not Assigned(OnFunctionReference) then raise Exception.Create('Function handle needs a program context');
+   Result:=OnFunctionReference(Copy(Expr,Start,P-Start)); if Result.FunctionRef=nil then raise Exception.Create('Unknown function handle'); Exit
+  end
+ end;
  if C='[' then begin
- Result:=ArrayValue(1,0); Inc(P); Columns:=-1; RowCount:=1; RowWidth:=0;
+ Result:=ArrayValue(0,0); RowBlock:=ArrayValue(0,0); Inc(P);
  if Peek<>']' then repeat
  Inc(VectorContextDepth); try Item:=Logic finally Dec(VectorContextDepth) end;
- if Item.IsVector then begin
- if Item.Rows>1 then raise Exception.Create('Use scalar entries or row vectors in array literals');
- for J:=0 to High(Item.Items) do begin SetLength(Result.Items,Length(Result.Items)+1); Result.Items[High(Result.Items)]:=Item.Items[J]; Inc(RowWidth) end;
- end else begin SetLength(Result.Items,Length(Result.Items)+1); Result.Items[High(Result.Items)]:=Item; Inc(RowWidth) end;
- if Length(Result.Items)>MaxArrayElements then raise Exception.Create('Array size limit is '+IntToStr(MaxArrayElements)+' elements');
+ if (Rows(Item)>0) and (Cols(Item)>0) then begin
+  if EntryCount(RowBlock)=0 then begin RowBlock:=ArrayValue(Rows(Item),Cols(Item)); for RI:=0 to High(RowBlock.Items) do RowBlock.Items[RI]:=Element(Item,RI) end
+  else begin
+   if Rows(RowBlock)<>Rows(Item) then raise Exception.Create('Horizontal concatenation requires equal row counts');
+   Combined:=ArrayValue(Rows(RowBlock),Cols(RowBlock)+Cols(Item));
+   for RI:=0 to Rows(Combined)-1 do begin
+    for CI:=0 to Cols(RowBlock)-1 do Combined.Items[RI*Cols(Combined)+CI]:=RowBlock.Items[RI*Cols(RowBlock)+CI];
+    for CI:=0 to Cols(Item)-1 do Combined.Items[RI*Cols(Combined)+Cols(RowBlock)+CI]:=Element(Item,RI*Cols(Item)+CI)
+   end; RowBlock:=Combined
+  end
+ end;
  C:=Peek;
- if C=';' then begin if Columns<0 then Columns:=RowWidth else if Columns<>RowWidth then raise Exception.Create('Matrix rows must have equal lengths'); RowWidth:=0; Inc(RowCount); Inc(P) end
- else if C=',' then Inc(P)
- else if C=']' then Break
+ if (C=';') or (C=']') then begin
+  if EntryCount(RowBlock)>0 then begin
+   if EntryCount(Result)=0 then Result:=RowBlock
+   else begin
+    if Cols(Result)<>Cols(RowBlock) then raise Exception.Create('Matrix rows must have equal lengths');
+    Combined:=ArrayValue(Rows(Result)+Rows(RowBlock),Cols(Result));
+    for RI:=0 to High(Result.Items) do Combined.Items[RI]:=Result.Items[RI];
+    Base:=Length(Result.Items); for RI:=0 to High(RowBlock.Items) do Combined.Items[Base+RI]:=RowBlock.Items[RI]; Result:=Combined
+   end
+  end;
+  RowBlock:=ArrayValue(0,0); if C=']' then Break; Inc(P)
+ end else if C=',' then Inc(P)
  else if (P<=1) or not (Expr[P-1] in [' ',#9]) then raise Exception.Create('Separate array entries with spaces or commas');
  until False;
  if Peek<>']' then raise Exception.Create('Missing closing array bracket'); Inc(P);
- if (Columns>=0) and (Columns<>RowWidth) then raise Exception.Create('Matrix rows must have equal lengths');
- Result.Rows:=RowCount; Result.Cols:=RowWidth;
+ if EntryCount(Result)=0 then Result:=ArrayValue(1,0);
  if SkipEval=0 then NormalizeArray(Result);
  Exit;
  end;
@@ -331,6 +376,7 @@ begin
  SetLength(Args,Length(Selectors)); for I:=0 to High(Selectors) do begin
  if Selectors[I].All then raise Exception.Create('Bare colon is only valid in array indexing'); Args[I]:=Selectors[I].Value;
  end;
+ if IterativeBuiltin(N,Args,OnFunction,Result) then Exit;
  HaveValue:=HaveValue and (Item.FunctionRef<>nil);
  for I:=0 to High(Args) do HaveValue:=HaveValue or (Args[I].FunctionRef<>nil);
  if HaveValue then begin
@@ -347,7 +393,7 @@ begin
  { Scalar built-ins are evaluated element-wise for homogeneous arrays. }
  if PolynomialBuiltin(N,Args,1,Outputs) then Exit(Outputs[0]);
  if ArrayBuiltin(N,Args,1,Outputs) then Exit(Outputs[0]);
- if (Length(Args)=1) and Args[0].IsVector and (N<>'min') and (N<>'max') and (N<>'sum') and (N<>'mean') and (N<>'transpose') and (N<>'inv') and (N<>'length') and (N<>'numel') and (N<>'size') and (N<>'any') and (N<>'all') then begin
+ if (Length(Args)=1) and Args[0].IsVector and (N<>'min') and (N<>'max') and (N<>'transpose') and (N<>'inv') and (N<>'length') and (N<>'numel') and (N<>'size') then begin
  if not ElementwiseBuiltin(N) then begin
  if not Assigned(OnFunction) then raise Exception.Create('Unknown function: '+N);
  try Exit(OnFunction(N,Args)) except on E:EArrayScalarOperation do begin end end;
@@ -355,43 +401,7 @@ begin
  Result:=ArrayValue(Args[0].Rows,Args[0].Cols); Result.IsLogical:=N='logical'; for I:=0 to High(Result.Items) do begin Item:=Args[0].Items[I]; Result.Items[I]:=Eval(N+'('+QuantityLiteral(Item)+')') end;
  NormalizeArray(Result); Exit end;
  case N of
- 'min','max':begin
- for I:=0 to High(Args) do RequireReal(Args[I]);
- HaveValue:=False; Result:=Scalar(0);
- for I:=0 to High(Args) do begin
- if Args[I].IsVector then J:=Length(Args[I].Items) else J:=1;
- for Start:=0 to J-1 do begin
- if Args[I].IsVector then Item:=Args[I].Items[Start] else Item:=Args[I];
- if not HaveValue then begin Result:=Item; HaveValue:=True end else begin
- AlignZeroDimensions(Result,Item); if not Compatible(Result,Item) then raise Exception.Create(N+' requires compatible dimensions');
- if ((N='min') and (Item.V<Result.V)) or ((N='max') and (Item.V>Result.V)) then Result:=Item;
- end;
- end;
- end;
- if not HaveValue then raise Exception.Create(N+' requires at least one value');
- end;
-
- 'any','all':begin
- if Length(Args)<>1 then raise Exception.Create(N+' requires one argument');
- Item:=Args[0]; RequireReal(Item); if not Compatible(Item,Scalar(0)) then raise Exception.Create(N+' requires dimensionless values');
- HaveValue:=N='all'; for I:=0 to EntryCount(Item)-1 do begin Reference:=ColumnEntry(Item,I); if N='all' then HaveValue:=HaveValue and (Reference.V<>0) else HaveValue:=HaveValue or (Reference.V<>0) end; Result:=BooleanValue(HaveValue);
- end;
  'logical':Result:=BooleanValue(Angle<>0);
- 'sum','mean':begin
- if (Length(Args)<>1) or not Args[0].IsVector then raise Exception.Create(N+' requires one vector argument');
- if Length(Args[0].Items)=0 then begin
- if N='mean' then raise Exception.Create('mean requires a non-empty vector');
- Result:=Scalar(0); Result.D:=Args[0].D;
- end else begin
- Result:=Args[0].Items[0];
- for I:=1 to High(Args[0].Items) do begin Item:=Args[0].Items[I]; AlignZeroDimensions(Result,Item);
- if not Compatible(Result,Item) then raise Exception.Create(N+' requires compatible dimensions');
- Result.V+=Item.V; Result.Im+=Item.Im;
- end;
- if N='mean' then begin Result.V:=Result.V/Length(Args[0].Items); Result.Im:=Result.Im/Length(Args[0].Items) end;
- end;
- Result.IsLogical:=False;
- end;
  'transpose':begin if Length(Args)<>1 then raise Exception.Create('transpose requires one argument'); Result:=Transposed(ArgArray(Args)) end;
  'inv':begin if Length(Args)<>1 then raise Exception.Create('inv requires one argument'); Result:=Inverse(ArgArray(Args)) end;
  'length':begin if Length(Args)<>1 then raise Exception.Create('length requires one argument'); Item:=ArgArray(Args); Result:=Scalar(Max(Rows(Item),Cols(Item))) end;
@@ -477,7 +487,7 @@ begin
  try
  Depth:=0; for I:=1 to Length(S) do begin if S[I] in ['(','['] then Inc(Depth); if S[I] in [')',']'] then Dec(Depth); if Depth>64 then raise Exception.Create('Nesting limit of 64 parentheses exceeded') end;
  if Length(S)>4096 then raise Exception.Create('Expression exceeds 4096 characters');
- Expr:=S; P:=1; Result:=Logic; if Peek<>#0 then raise Exception.Create('Unexpected symbol: '+Peek);
+ Expr:=S; P:=1; Result:=Logic; if Result.IsText then raise Exception.Create('Text is supported only as a function option'); if Peek<>#0 then raise Exception.Create('Unexpected symbol: '+Peek);
  if IsNan(Result.V) or IsInfinite(Result.V) or IsNan(Result.Im) or IsInfinite(Result.Im) then raise Exception.Create('Non-finite result');
  for I:=0 to High(Result.Items) do if IsNan(Result.Items[I].V) or IsInfinite(Result.Items[I].V) or IsNan(Result.Items[I].Im) or IsInfinite(Result.Items[I].Im) then raise Exception.Create('Non-finite array result');
  finally Expr:=OldExpr; P:=OldP end;
@@ -525,7 +535,10 @@ begin
  N:=NamesList[I]+' = '+DisplayQuantityText(Outputs[I],1,DecimalPlaces); Header:=DimText(Outputs[I]); if Header<>'' then N+=' '+Header;
  if Description<>'' then N+=' — '+Description; Result.Add(N);
  end;
- for I:=0 to High(Outputs) do Define(NamesList[I],Outputs[I]);
+ for I:=0 to High(Outputs) do begin
+  Define(NamesList[I],Outputs[I]);
+  VariableNotes.Values[NamesList[I]]:=Description;
+ end;
  except Result.Free; raise end;
  finally NamesList.Free; Parts.Free end;
 end;
@@ -552,6 +565,31 @@ begin
  end else begin Result+=S[I]; Inc(I) end;
  end;
 end;
+// Eval has already validated the expression. Only collapse a rectangular
+// list of numeric constants, never a range, concatenation or calculation.
+function NumericArrayLiteral(const X:string; Count:Integer; const F:TFormatSettings):Boolean;
+const Separators=[' ',#9,',',';'];
+var I,Start,N,UnitStart:Integer; Value:Double;
+begin
+ Result:=False;
+ if (Length(X)<2) or (X[1]<>'[') or (X[Length(X)]<>']') then Exit;
+ I:=2; N:=0;
+ while I<Length(X) do begin
+  if X[I] in Separators then begin Inc(I); Continue end;
+  Start:=I;
+  while (I<Length(X)) and (X[I] in ['0'..'9','+','-','.','e','E']) do Inc(I);
+  if not TryStrToFloat(Copy(X,Start,I-Start),Value,F) then Exit;
+  while (I<Length(X)) and (X[I] in [' ',#9]) do Inc(I);
+  if (I<Length(X)) and (X[I] in ['a'..'z','A'..'Z']) then begin
+   UnitStart:=I;
+   while (I<Length(X)) and not (X[I] in Separators) do Inc(I);
+   if not IsUnitName(Copy(X,UnitStart,I-UnitStart)) then Exit
+  end;
+  Inc(N)
+ end;
+ Result:=N=Count
+end;
+
 function TCalcEngine.Statement(const S:string):string;
 var Parts:TStringList; X,N,U,Descr,Shown,Compound:string; K,I,OpenIndex,Depth:Integer; Selectors:TArraySelectors; BaseName:string; Container:TQuantity; Q,Target:TQuantity; Substitution:string; LiteralValue:Double; F:TFormatSettings;
 begin
@@ -576,6 +614,7 @@ begin
  Exit;
  end;
  if U<>'' then begin Target:=EvalUnitExpression(U); RequireScalar(Target); RequireReal(Target); if Target.V=0 then raise Exception.Create('Invalid output unit');
+ if Assigned(OnConversion) then OnConversion(S,U,Target.V,Compatible(Q,Scalar(0)));
  if Compatible(Q,Scalar(0)) then begin Q.IsLogical:=False; Q.D:=Target.D; Q.V*=Target.V; Q.Im*=Target.V; if Q.IsVector then begin Q.Items:=Copy(Q.Items); for I:=0 to High(Q.Items) do begin Q.Items[I].IsLogical:=False; Q.Items[I].V*=Target.V; Q.Items[I].Im*=Target.V; Q.Items[I].D:=Target.D end end end
  else if not Compatible(Q,Target) then raise Exception.Create('Incompatible requested unit: '+U);
  Shown:=U; end else Target:=Scalar(1);
@@ -593,7 +632,8 @@ begin
  Result:=DisplayQuantityText(Q,Target.V,DecimalPlaces); if Shown<>'' then Result+=' '+Shown;
  if N<>'' then begin
  F:=DefaultFormatSettings; F.DecimalSeparator:='.';
- if TryStrToFloat(X,LiteralValue,F) then Result:=N+' = '+Result
+ if TryStrToFloat(X,LiteralValue,F) or
+    (Q.IsVector and NumericArrayLiteral(X,Length(Q.Items),F)) then Result:=N+' = '+Result
  else begin
  if ShowSubstitution and (Substitution<>X) and (Substitution<>'('+Result+')') then Result:=Substitution+' = '+Result;
  Result:=N+' = '+X+' = '+Result;

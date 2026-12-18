@@ -1,1 +1,1 @@
->> include "b.calc" <<
+@include "b.calc"

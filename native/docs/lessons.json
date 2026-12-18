@@ -73,7 +73,7 @@
     "file": "11-images-and-links.calc",
     "title": "Illustrations and links",
     "goal": "Place proportional images and clickable references in a report.",
-    "action": "Use Paste Image, accept or rename its filename, then use Image Size.",
+    "action": "Use Paste Image, accept or rename its filename, then use Image.",
     "expected": "The image is stored beside the worksheet; its caption and aspect ratio are preserved."
   },
   {

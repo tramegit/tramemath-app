@@ -1,17 +1,56 @@
 unit CalcSyntax;
 {$mode objfpc}{$H+}
 interface
+function RenameDocumentInclude(const Source,OldName,NewName:string):string;
+function DocumentInclude(const Line:string; out FileName:string):Boolean;
 function ParseCalculationBlockStart(const Line:string; out Hidden:Boolean; out Size:Double):Boolean;
 function IsCalculationBlockStart(const Line:string; out Hidden:Boolean):Boolean;
 function HasCoverDirective(const Source:string):Boolean;
 function WithCoverDirective(const Body:string; Enabled:Boolean):string;
 implementation
-uses SysUtils,Classes,Math;
+uses SysUtils,Classes,Math,StrUtils;
+function DocumentInclude(const Line:string; out FileName:string):Boolean;
+var S:string;
+begin
+ FileName:=''; S:=Trim(Line);
+ // Read worksheets saved before @include became a document directive.
+ if StartsStr('>>',S) and EndsStr('<<',S) then begin
+  S:=Trim(Copy(S,3,Length(S)-4));
+  if not StartsStr('include ',S) then Exit(False);
+  S:='@'+S;
+ end;
+ Result:=(S='@include') or StartsStr('@include ',S) or StartsStr('@include'+#9,S);
+ if not Result then Exit;
+ S:=Trim(Copy(S,9,MaxInt));
+ if (Length(S)<3) or (S[1]<>'"') or (S[Length(S)]<>'"') then raise Exception.Create('Use @include "file.calc" on its own line.');
+ FileName:=Copy(S,2,Length(S)-2);
+ if (ExtractFileName(FileName)<>FileName) or (Pos('"',FileName)>0) or (LowerCase(ExtractFileExt(FileName))<>'.calc') then
+  raise Exception.Create('@include accepts only a .calc filename in the same folder.');
+end;
+function RenameDocumentInclude(const Source,OldName,NewName:string):string;
+var Lines:TStringList; I:Integer; S,N:string; InBlock,Hidden,Changed:Boolean;
+begin
+ Result:=Source; InBlock:=False; Changed:=False; Lines:=TStringList.Create;
+ try
+  Lines.Text:=Source;
+  for I:=0 to Lines.Count-1 do begin
+   S:=Trim(Lines[I]);
+   if InBlock then begin if S='<<' then InBlock:=False; Continue end;
+   if IsCalculationBlockStart(S,Hidden) then begin InBlock:=True; Continue end;
+   try
+    if DocumentInclude(S,N) and (N=OldName) then begin
+     Lines[I]:='@include "'+NewName+'"'; Changed:=True
+    end
+   except on E:Exception do Continue end;
+  end;
+  if Changed then Result:=Lines.Text;
+ finally Lines.Free end;
+end;
 function BlockTokens(const Line:string; Tokens:TStrings):Boolean;
 var S:string;
 begin
  S:=Trim(Line); Result:=False;
- if S='>>' then Exit(True);
+ if (S='>>') or (S='>> code') or (S='>> source') then Exit(True);
  if (Copy(S,1,2)<>'>>') or (Length(S)<3) or not (S[3] in [' ',#9]) or (Pos('<<',S)>0) then Exit;
  ExtractStrings([' ',#9],[],PChar(Trim(Copy(S,3,MaxInt))),Tokens);
  Result:=(Tokens.Count>0) and ((Tokens[0]='size') or (Tokens[0]='hidden'));
@@ -20,7 +59,7 @@ function ParseCalculationBlockStart(const Line:string; out Hidden:Boolean; out S
 var Tokens:TStringList; I:Integer; SeenHidden,SeenSize:Boolean; F:TFormatSettings; S:string;
 begin
  Hidden:=False; Size:=0; S:=Trim(Line);
- if S='>>' then Exit(True);
+ if (S='>>') or (S='>> code') or (S='>> source') then Exit(True);
  if (Copy(S,1,2)<>'>>') or (Length(S)<3) or not (S[3] in [' ',#9]) or (Pos('<<',S)>0) then Exit(False);
  Tokens:=TStringList.Create;
  try

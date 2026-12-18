@@ -1,6 +1,6 @@
 program TestOfficeGUI;
 {$mode objfpc}{$H+}
-uses cthreads,Interfaces,Forms,Classes,SysUtils,Controls,StdCtrls,ExtCtrls,Dialogs,Menus,MainForm,SynEdit,gtk2;
+uses cthreads,Interfaces,Forms,Classes,SysUtils,Controls,StdCtrls,ExtCtrls,Dialogs,Menus,MainForm,SynEdit,Qt5,QtWidgets;
 type
  TRunner=class
  Window:TCalcForm; Timer,DialogTimer:TTimer; Started:QWord; Stage:Integer; Running,Prepared,Ready:Boolean;
@@ -24,16 +24,18 @@ begin
  if C is TWinControl then for I:=0 to TWinControl(C).ControlCount-1 do Visit(TWinControl(C).Controls[I]);
 end;
 procedure TRunner.Drive(Sender:TObject);
-var I:Integer; D:TSaveDialog; FileName:string;
+var I:Integer; D:TSaveDialog; Dialog:QFileDialogH; DialogFocus:QWidgetH; Folder,Leaf:WideString;
 begin
  D:=nil; for I:=0 to Window.ComponentCount-1 do if Window.Components[I] is TSaveDialog then D:=TSaveDialog(Window.Components[I]);
  if (D=nil) or not D.HandleAllocated then Exit;
- if Stage=1 then begin DialogTimer.Enabled:=False; gtk_dialog_response(PGtkDialog(Pointer(D.Handle)),GTK_RESPONSE_CANCEL); Exit end;
+ Dialog:=QFileDialogH(TQtFileDialog(D.Handle).Widget);
+ if Stage=1 then begin DialogTimer.Enabled:=False; QDialog_reject(QDialogH(Dialog)); Exit end;
  if not Prepared then begin
- FileName:=ExtractFileName(Destination); gtk_file_chooser_set_current_folder(PGtkFileChooser(Pointer(D.Handle)),PChar(Root));
- gtk_file_chooser_set_current_name(PGtkFileChooser(Pointer(D.Handle)),PChar(FileName)); Prepared:=True; Exit;
+ Folder:=UTF8Decode(Root); Leaf:=UTF8Decode(ExtractFileName(Destination));
+ DialogFocus:=QApplication_focusWidget(); if DialogFocus<>nil then QWidget_clearFocus(DialogFocus);
+ QFileDialog_setDirectory(Dialog,@Folder); QFileDialog_selectFile(Dialog,@Leaf); Prepared:=True; Exit;
  end;
- DialogTimer.Enabled:=False; gtk_dialog_response(PGtkDialog(Pointer(D.Handle)),GTK_RESPONSE_OK);
+ DialogTimer.Enabled:=False; QDialog_accept(QDialogH(Dialog));
 end;
 procedure TRunner.Tick(Sender:TObject);
 begin
@@ -46,7 +48,7 @@ begin
  0:begin
  if not Ready then Exit; AutoRender.Checked:=False; Original:=ReadBytes(ParamStr(1));
  Editor.LogicalCaretXY:=Point(Length(Editor.Lines[Editor.Lines.Count-1])+1,Editor.Lines.Count); Editor.SelText:=LineEnding+'Unsaved note for export'; Snapshot:=Editor.Text;
- Check(Formats.Items.Count=3,'Expected PDF/DOCX/ODT choices');
+ Check(Formats.Items.Count=4,'Expected PDF/DOCX/ODT/Octave choices');
  Stage:=1; Timer.Enabled:=False; DialogTimer.Enabled:=True; Formats.Items[1].Click; Stage:=2; Timer.Enabled:=True;
  end;
  2:begin

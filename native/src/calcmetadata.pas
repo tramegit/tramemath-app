@@ -1,7 +1,7 @@
 unit CalcMetadata;
 {$mode objfpc}{$H+}
 interface
-uses Classes, SysUtils;
+uses SystemSettings,Classes, SysUtils;
 type
  TDocumentMetadata=record
   Title,Subtitle,Author,Date,Project,Company,Revision,Client,CoverImage,ClientImage,Language:string;
@@ -14,6 +14,7 @@ function ReadDecimalPlaces(const Source:string):Integer;
 function WithDecimalPlaces(const Source:string; Value:Integer):string;
 function ReadPageOrientation(const Source:string):string;
 function WithPageOrientation(const Source,Value:string):string;
+threadvar RenderLanguage:string[2];
 implementation
 uses {$IFDEF UNIX}cwstring,{$ENDIF} fpjson, jsonparser,StrUtils,CalcSyntax;
 function UTF8Bytes(const S:string):UTF8String;
@@ -38,7 +39,7 @@ function EncodeValue(const S:string):string;
 var J:TJSONString;
 begin J:=TJSONString.Create(UTF8Bytes(S)); try Result:=PlainBytes(J.AsJSON) finally J.Free end end;
 procedure ReadMetadata(const Source:string; out Metadata:TDocumentMetadata; out Body,Header:string);
-var P,Start,AfterLine,K:Integer; Line,Key,V:string; Seen:TStringList;
+var P,Start,AfterLine,K,LineNo:Integer; Line,Key,V:string; Seen:TStringList;
  function NextLine:string;
  var A:Integer;
  begin A:=P; while (P<=Length(Source)) and not (Source[P] in [#10,#13]) do Inc(P);
@@ -47,12 +48,13 @@ begin
  Metadata:=Default(TDocumentMetadata); Metadata.Language:='en'; Metadata.CoverPage:=HasCoverDirective(Source); Body:=Source; Header:=''; P:=1;
  if Copy(Source,1,3)=#$EF#$BB#$BF then P:=4;
  if Trim(NextLine)<>'---' then Exit;
- Start:=P; Seen:=TStringList.Create; Seen.CaseSensitive:=True;
+ LineNo:=1; Start:=P; Seen:=TStringList.Create; Seen.CaseSensitive:=True;
  try
  while P<=Length(Source) do begin
- AfterLine:=P; Line:=Trim(NextLine);
+ Inc(LineNo); AfterLine:=P; Line:=Trim(NextLine);
  if Line='---' then begin Header:=Copy(Source,Start,AfterLine-Start); Body:=Copy(Source,P,MaxInt); Exit end;
  if (Line='') or (Line[1]='#') then Continue;
+ try
  K:=Pos(':',Line); if K<2 then raise Exception.Create('Metadata: use key: value');
  Key:=Trim(Copy(Line,1,K-1));
  if not IsKnown(Key) then Continue; { Preserve extension fields when edited. }
@@ -63,11 +65,12 @@ begin
  'project':Metadata.Project:=V; 'company':Metadata.Company:=V; 'revision':Metadata.Revision:=V;
  'client':Metadata.Client:=V; 'cover-image':Metadata.CoverImage:=V; 'client-image':Metadata.ClientImage:=V;
  'language':begin
- V:=LowerCase(V); if not AnsiMatchStr(V,['en','pt','es']) then raise Exception.Create('language must be en, pt or es.');
+ V:=LowerCase(V); if (V='pt_br') or (V='pt-br') then V:='pt'; if (V='zh_cn') or (V='zh-cn') then V:='zh'; if LanguageIndex(V)<0 then raise Exception.Create('Unsupported document language.');
  Metadata.Language:=V;
  end end;
+ except on E:Exception do raise Exception.CreateFmt('Line %d: %s',[LineNo,E.Message]) end;
  end;
- raise Exception.Create('Missing closing --- in metadata');
+ raise Exception.Create('Line 1: Missing closing --- in metadata');
  finally Seen.Free end;
 end;
 function WriteMetadata(const Source:string; const Metadata:TDocumentMetadata):string;
@@ -81,7 +84,7 @@ begin
  if (K=0) or not IsKnown(Key) then Extras+=Line+LineEnding end;
  finally L.Free end;
  Language:=LowerCase(Trim(Metadata.Language)); if Language='' then Language:='en';
- if not AnsiMatchStr(Language,['en','pt','es']) then raise Exception.Create('language must be en, pt or es.');
+ if LanguageIndex(Language)<0 then raise Exception.Create('Unsupported document language.');
  Fields:='language: '+Language+LineEnding; OptionalField('project',Metadata.Project); OptionalField('company',Metadata.Company);
  OptionalField('revision',Metadata.Revision); OptionalField('client',Metadata.Client);
  OptionalField('cover-image',Metadata.CoverImage); OptionalField('client-image',Metadata.ClientImage);
@@ -96,10 +99,10 @@ begin
  try Lines.Text:=Header;
  for I:=0 to Lines.Count-1 do begin
  K:=Pos(':',Lines[I]); Key:=Trim(Copy(Lines[I],1,K-1)); if (K=0) or (Key<>'decimals') then Continue;
- if Seen then raise Exception.Create('Duplicate metadata field: decimals'); Seen:=True;
+ if Seen then raise Exception.CreateFmt('Line %d: Duplicate metadata field: decimals',[I+2]); Seen:=True;
  Value:=Trim(Copy(Lines[I],K+1,MaxInt));
  if Value='auto' then Result:=-1
- else if not TryStrToInt(Value,Result) or (Result<0) or (Result>12) then raise Exception.Create('decimals must be auto or an integer between 0 and 12.');
+ else if not TryStrToInt(Value,Result) or (Result<0) or (Result>12) then raise Exception.CreateFmt('Line %d: decimals must be auto or an integer between 0 and 12.',[I+2]);
  end;
  finally Lines.Free end;
 end;
@@ -122,9 +125,9 @@ begin
  try Lines.Text:=Header;
  for I:=0 to Lines.Count-1 do begin
  K:=Pos(':',Lines[I]); Key:=Trim(Copy(Lines[I],1,K-1)); if (K=0) or (Key<>'orientation') then Continue;
- if Seen then raise Exception.Create('Duplicate metadata field: orientation'); Seen:=True;
+ if Seen then raise Exception.CreateFmt('Line %d: Duplicate metadata field: orientation',[I+2]); Seen:=True;
  Result:=LowerCase(DecodeValue(Copy(Lines[I],K+1,MaxInt)));
- if (Result<>'portrait') and (Result<>'landscape') then raise Exception.Create('orientation must be portrait or landscape.');
+ if (Result<>'portrait') and (Result<>'landscape') then raise Exception.CreateFmt('Line %d: orientation must be portrait or landscape.',[I+2]);
  end;
  finally Lines.Free end;
 end;
@@ -132,7 +135,7 @@ function WithPageOrientation(const Source,Value:string):string;
 var M:TDocumentMetadata; Body,Header,Key,Orientation:string; Lines:TStringList; I,K:Integer;
 begin
  Orientation:=LowerCase(Trim(Value));
- if (Orientation<>'portrait') and (Orientation<>'landscape') then raise Exception.Create('orientation must be portrait or landscape.');
+ if (Orientation<>'portrait') and (Orientation<>'landscape') then raise Exception.CreateFmt('Line %d: orientation must be portrait or landscape.',[I+2]);
  ReadMetadata(Source,M,Body,Header); Lines:=TStringList.Create;
  try Lines.Text:=Header;
  for I:=Lines.Count-1 downto 0 do begin K:=Pos(':',Lines[I]); Key:=Trim(Copy(Lines[I],1,K-1)); if (K>0) and (Key='orientation') then Lines.Delete(I) end;

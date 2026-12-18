@@ -9,7 +9,7 @@ var Failed:Boolean;
 begin Failed:=False; try NormalizeImageWidth(Width) except Failed:=True end; Check(Failed,'reject '+Width) end;
 begin
  Check(NormalizeImageWidth(' 50% ')='50%','percent'); Check(NormalizeImageWidth('8.5 cm')='8.5cm','absolute width');
- Reject('0%'); Reject('101%'); Reject('-2cm'); Reject('NaNcm'); Reject('20px'); Reject('20mm); panic()');
+ Reject('0%'); Reject('501%'); Check(NormalizeImageWidth('500%')='500%','enlargement'); Reject('-2cm'); Reject('NaNcm'); Reject('20px'); Reject('20mm); panic()');
  S:='Before ![Sketch](viga.svg){width=50%} after';
  Check(FindImageReference(S,20,Ref),'find reference'); Check(Ref.Width='50%','read width'); Check(Ref.Target='viga.svg','path unchanged');
  Check(WithImageWidth(S,Ref,'80mm')='Before ![Sketch](viga.svg){width=80mm} after','replace only width');

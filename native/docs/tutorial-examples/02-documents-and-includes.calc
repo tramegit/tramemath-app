@@ -1,7 +1,7 @@
 ---
 title: Documents and shared inputs
 subtitle: Markdown, metadata and includes
-author: TrameMath user
+author: TRAME Math user
 ---
 
 **Goal:** Build a numbered report and reuse a neighbouring worksheet.
@@ -15,7 +15,7 @@ author: TrameMath user
 @summary
 
 # Shared data
->> include "data.calc" <<
+@include "data.calc"
 
 ## Document content
 This paragraph has **bold**, *italic* and `inline code`.

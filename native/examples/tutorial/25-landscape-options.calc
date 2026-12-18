@@ -10,7 +10,7 @@ header-image-position: center
 header-image-width: 15
 header-line-1: "Landscape worksheet"
 header-line-2: "Centered logo with text on the right"
-header-line-3: "TrameMath Options example"
+header-line-3: "TRAME Math Options example"
 header-rule: true
 footer-line-1: "First footer line"
 footer-line-2: "Second footer line"

@@ -23,7 +23,9 @@ type
   Tree:TTreeView; OnInsert,OnOpen:TFunctionInsertEvent; OnAdd:TNotifyEvent;
   constructor Create(AOwner:TComponent); override;
   destructor Destroy; override;
+  procedure RefreshIcons;
   procedure Refresh(const SelectedName:string='');
+  property Functions:TFunctionCatalog read Catalog;
   function UserCategoryFolder:string;
  end;
 implementation
@@ -32,7 +34,7 @@ constructor TFunctionBrowser.Create(AOwner:TComponent);
 var Bar,SearchBar:TPanel; Heading:TLabel; B:TSpeedButton;
  procedure Button(const Name,Hint:string; X,Kind:Integer; Handler:TNotifyEvent);
  begin
- B:=TSpeedButton.Create(Self); B.Parent:=Bar; B.Name:=Name; B.SetBounds(X,3,29,30); B.Caption:=''; B.Flat:=True;
+ B:=TSpeedButton.Create(Self); B.Parent:=Bar; B.Name:=Name; B.Tag:=Kind; B.SetBounds(X,3,29,30); B.Caption:=''; B.Flat:=True;
  B.Hint:=Hint; B.AccessibleName:=Hint; B.ShowHint:=True; DrawAppIcon(B.Glyph,Kind,20); B.OnClick:=Handler;
  end;
 begin
@@ -53,6 +55,13 @@ begin
  Tree:=TTreeView.Create(Self); Tree.Name:='FunctionTree'; Tree.Parent:=Self; Tree.Align:=alClient; Tree.BorderStyle:=bsNone; Tree.ReadOnly:=True; Tree.HideSelection:=False;
  Tree.OnSelectionChanged:=@SelectionChanged; Tree.OnDblClick:=@InsertSelected; Tree.OnKeyDown:=@TreeKey;
  Refresh;
+end;
+procedure TFunctionBrowser.RefreshIcons;
+var I:Integer; B:TSpeedButton;
+begin
+ for I:=0 to ComponentCount-1 do if Components[I] is TSpeedButton then begin
+  B:=TSpeedButton(Components[I]); DrawAppIcon(B.Glyph,B.Tag,20);
+ end;
 end;
 destructor TFunctionBrowser.Destroy;
 begin Tree.OnSelectionChanged:=nil; Tree.OnChange:=nil; Tree.OnDblClick:=nil; Tree.Items.Clear; Catalog.Free; inherited end;

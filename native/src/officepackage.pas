@@ -55,10 +55,11 @@ begin
  finally Z.Free end;
 end;
 procedure FormatOfficePackage(const Archive,Directory,SourceFile,Assets:string; const Options:TDocumentOptions; const Metadata:TDocumentMetadata; Landscape:Boolean);
-const SectionOrder:array[0..21]of string=('w:headerReference','w:footerReference','w:footnotePr','w:endnotePr','w:type','w:pgSz','w:pgMar','w:paperSrc','w:pgBorders','w:lnNumType','w:pgNumType','w:cols','w:formProt','w:vAlign','w:noEndnote','w:titlePg','w:textDirection','w:bidi','w:rtlGutter','w:docGrid','w:printerSettings','w:sectPrChange');
+const ImageAlignments:array[0..2] of string=('left','center','right');
+ SectionOrder:array[0..21]of string=('w:headerReference','w:footerReference','w:footnotePr','w:endnotePr','w:type','w:pgSz','w:pgMar','w:paperSrc','w:pgBorders','w:lnNumType','w:pgNumType','w:cols','w:formProt','w:vAlign','w:noEndnote','w:titlePg','w:textDirection','w:bidi','w:rtlGutter','w:docGrid','w:printerSettings','w:sectPrChange');
 var Unzip:TUnZipper; D,Styles,Relations,Types,Settings:TXMLDocument; E,P,Part,Master,FontDecl:TDOMElement;
  Anchor,NextAnchor:TDOMNode; Nodes:TDOMNodeList; I,J:Integer; Base,Logo,Header,Footer,Picture,Drawing,Props,Layout,Target,Name:string;
- GridTotal,GridScale:Double;
+ CodeFont:TFontOptions; GridTotal,GridScale:Double;
  W,H,Ratio,PageWidth,PageHeight,TopMargin,BottomMargin:Double; Img:TFPMemoryImage;
  function WordFont(const F:TFontOptions):string;
  begin Result:='<w:rPr><w:rFonts w:ascii="'+X(F.Font)+'" w:hAnsi="'+X(F.Font)+'"/><w:sz w:val="'+IntToStr(Round(F.Size*2))+'"/><w:color w:val="'+Copy(F.Color,2,6)+'"/></w:rPr>' end;
@@ -74,6 +75,7 @@ var Unzip:TUnZipper; D,Styles,Relations,Types,Settings:TXMLDocument; E,P,Part,Ma
  S:=nil; List:=Styles.GetElementsByTagName('w:style');
  try for K:=0 to List.Count-1 do if TDOMElement(List[K]).GetAttribute('w:styleId')=U(ID) then S:=TDOMElement(List[K]) finally List.Free end;
  if S=nil then begin S:=Styles.CreateElement('w:style'); Attr(S,'w:styleId',ID); Attr(S,'w:type','paragraph'); Styles.DocumentElement.AppendChild(S); Attr(Ensure(Styles,S,'w:name'),'w:val',DisplayName) end;
+ if StartsStr('TMImage',ID) then Attr(Ensure(Styles,Ensure(Styles,S,'w:pPr'),'w:jc'),'w:val',Copy(ID,8,MaxInt));
  R:=Ensure(Styles,S,'w:rPr'); E:=Ensure(Styles,R,'w:rFonts');
  E.RemoveAttribute('w:asciiTheme'); E.RemoveAttribute('w:hAnsiTheme'); Attr(E,'w:ascii',F.Font); Attr(E,'w:hAnsi',F.Font);
  Attr(Ensure(Styles,R,'w:sz'),'w:val',IntToStr(Round(F.Size*2))); Attr(Ensure(Styles,R,'w:szCs'),'w:val',IntToStr(Round(F.Size*2))); E:=Ensure(Styles,R,'w:color'); E.RemoveAttribute('w:themeColor'); E.RemoveAttribute('w:themeShade'); E.RemoveAttribute('w:themeTint'); Attr(E,'w:val',Copy(F.Color,2,6));
@@ -84,6 +86,8 @@ var Unzip:TUnZipper; D,Styles,Relations,Types,Settings:TXMLDocument; E,P,Part,Ma
  S:=nil; List:=Styles.GetElementsByTagName('style:style');
  try for K:=0 to List.Count-1 do if TDOMElement(List[K]).GetAttribute('style:name')=U(ID) then S:=TDOMElement(List[K]) finally List.Free end;
  if S=nil then begin S:=Styles.CreateElement('style:style'); Attr(S,'style:name',ID); Attr(S,'style:display-name',DisplayName); Attr(S,'style:family','paragraph'); Attr(S,'style:parent-style-name','Standard'); Ensure(Styles,Styles.DocumentElement,'office:styles').AppendChild(S) end;
+ if StartsStr('TMImage',ID) then Attr(Ensure(Styles,S,'style:paragraph-properties'),'fo:text-align',Copy(ID,8,MaxInt));
+ if ID='TMCode' then Attr(Ensure(Styles,S,'style:paragraph-properties'),'fo:background-color','#eeeeee');
  R:=Ensure(Styles,S,'style:text-properties'); Attr(R,'fo:font-family',F.Font); Attr(R,'fo:font-size',N(F.Size)+'pt'); Attr(R,'fo:color',F.Color); Attr(R,'style:font-name',F.Font);
  List:=FontDecl.GetElementsByTagName('style:font-face'); try for K:=0 to List.Count-1 do if TDOMElement(List[K]).GetAttribute('style:name')=U(F.Font) then Exit finally List.Free end; R:=Styles.CreateElement('style:font-face'); Attr(R,'style:name',F.Font); Attr(R,'svg:font-family',F.Font); FontDecl.AppendChild(R);
  end;
@@ -139,6 +143,7 @@ begin
  if Header<>'' then begin SaveText(Base+'word/tm-header.xml','<w:hdr'+Props+'>'+Header+'</w:hdr>'); Relationship('rIdTMHeader','header','tm-header.xml'); ContentType('/word/tm-header.xml','application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml'); E:=D.CreateElement('w:headerReference'); Attr(E,'w:type','default'); Attr(E,'r:id','rIdTMHeader'); P.InsertBefore(E,P.FirstChild) end;
  SaveText(Base+'word/tm-footer.xml','<w:ftr'+Props+'>'+Footer+'</w:ftr>'); Relationship('rIdTMFooter','footer','tm-footer.xml'); ContentType('/word/tm-footer.xml','application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml'); E:=D.CreateElement('w:footerReference'); Attr(E,'w:type','default'); Attr(E,'r:id','rIdTMFooter'); Anchor:=P.FirstChild; while (Anchor<>nil) and (UTF8Encode(Anchor.NodeName)='w:headerReference') do Anchor:=Anchor.NextSibling; if Anchor=nil then P.AppendChild(E) else P.InsertBefore(E,Anchor);
  WordStyle('TMBlank','TMBlank',Options.Styles[dsBody]);
+ for Name in ImageAlignments do WordStyle('TMImage'+Name,'TMImage'+Name,Options.Styles[dsBody]);
  WordStyle('Normal','Normal',Options.Styles[dsBody]); WordStyle('BodyText','Body Text',Options.Styles[dsBody]); WordStyle('CalculationDescription','Calculation Description',Options.Styles[dsDescription]); WordStyle('CalculationMath','Calculation Math',Options.Styles[dsMath]);
  WordStyle('Title','Title',Options.Styles[dsCoverTitle]); WordStyle('Subtitle','Subtitle',Options.Styles[dsCoverSubtitle]);
  for I:=1 to 3 do WordStyle('Heading'+IntToStr(I),'heading '+IntToStr(I),Options.Styles[TDocumentStyle(Ord(dsHeading1)+I-1)]);
@@ -173,6 +178,9 @@ begin
  ReadOfficeXML(Styles,Base+'styles.xml');
  try
  FontDecl:=Ensure(Styles,Styles.DocumentElement,'office:font-face-decls');
+ for Name in ImageAlignments do ODTFont('TMImage'+Name,'TMImage'+Name,Options.Styles[dsBody]);
+ CodeFont:=Options.Styles[dsBody]; CodeFont.Font:='DejaVu Sans Mono'; CodeFont.Size:=9; CodeFont.Color:='#111111';
+ ODTFont('TMCode','TMCode',CodeFont);
  ODTFont('Standard','Standard',Options.Styles[dsBody]); ODTFont('Text_20_body','Text body',Options.Styles[dsBody]); ODTFont('Calculation_20_Description','Calculation Description',Options.Styles[dsDescription]); ODTFont('Calculation_20_Math','Calculation Math',Options.Styles[dsMath]);
  ODTFont('Title','Title',Options.Styles[dsCoverTitle]); ODTFont('Subtitle','Subtitle',Options.Styles[dsCoverSubtitle]);
  ODTFont('TMHeaderImage','TMHeaderImage',Options.Styles[dsHeader]); ODTFont('TMBlank','TMBlank',Options.Styles[dsBody]); ODTFont('TMHeader','TMHeader',Options.Styles[dsHeader]); ODTFont('TMFooter','TMFooter',Options.Styles[dsFooter]);
@@ -189,7 +197,7 @@ begin
  Anchor:=Master.FirstChild;
  while Anchor<>nil do begin NextAnchor:=Anchor.NextSibling; Name:=UTF8Encode(Anchor.NodeName); if StartsStr('style:header',Name) or StartsStr('style:footer',Name) then begin Master.RemoveChild(Anchor); Anchor.Free end; Anchor:=NextAnchor end;
  Nodes:=Styles.GetElementsByTagName('text:outline-level-style');
- try for I:=0 to Nodes.Count-1 do begin E:=TDOMElement(Nodes[I]); Attr(E,'style:num-format','1'); Attr(E,'text:display-levels',IntToStr(I+1)); Attr(E,'style:num-suffix',' '); end finally Nodes.Free end;
+ try for I:=0 to Nodes.Count-1 do begin E:=TDOMElement(Nodes[I]); if Options.SummaryNumber then Attr(E,'style:num-format','1') else Attr(E,'style:num-format',''); if I=0 then Attr(E,'text:start-value',IntToStr(Options.SummaryStart)); Attr(E,'text:display-levels',IntToStr(I+1)); Attr(E,'style:num-suffix',' '); end finally Nodes.Free end;
  if Metadata.CoverPage then begin
  E:=Styles.CreateElement('style:master-page'); Attr(E,'style:name','TMFirstPage'); Attr(E,'style:page-layout-name',UTF8Encode(Master.GetAttribute('style:page-layout-name'))); Attr(E,'style:next-style-name',UTF8Encode(Master.GetAttribute('style:name'))); Ensure(Styles,Styles.DocumentElement,'office:master-styles').AppendChild(E);
  E:=Styles.CreateElement('style:style'); Attr(E,'style:name','TMCoverStart'); Attr(E,'style:family','paragraph'); Attr(E,'style:master-page-name','TMFirstPage'); Part:=Ensure(Styles,E,'style:paragraph-properties'); Attr(Part,'fo:margin-top','0pt'); Attr(Part,'fo:margin-bottom','0pt'); Attr(Part,'fo:line-height','1pt'); Ensure(Styles,Styles.DocumentElement,'office:styles').AppendChild(E);

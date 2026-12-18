@@ -24,8 +24,8 @@ figure
 plot(f, [a b], "color", "blue", "linestyle", "-", "linewidth", 2);
 hold on;
 line('xdata', [a b], 'ydata', [0 0], "color", "black", "linestyle", "--", "linewidth", 1);
-y_min = min(f(a), f(b), 0);
-y_max = max(f(a), f(b), 0);
+y_min = min([f(a), f(b), 0]);
+y_max = max([f(a), f(b), 0]);
 line('xdata', [p p], 'ydata', [y_min y_max], "color", "red", "linestyle", "--", "linewidth", 1);
 plot([a b], [f(a) f(b)], "marker", "o", "color", "black", "linestyle", "none", "linewidth", 1.5);
 plot([p], [f(p)], "marker", "o", "color", "red", "linestyle", "none", "linewidth", 2);

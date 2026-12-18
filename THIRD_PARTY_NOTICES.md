@@ -1,6 +1,6 @@
 # Third-party notices
 
-The TrameMath application source is Copyright (c) 2026 Paulo C. Ormonde /
+The TRAME Math application source is Copyright (c) 2026 Paulo C. Ormonde /
 TRAMETOOLS Engenharia e Tecnologia and is licensed under the MIT License in
 `LICENSE`. That licence does not replace any third-party licence.
 
@@ -30,20 +30,16 @@ TRAMETOOLS Engenharia e Tecnologia and is licensed under the MIT License in
 
 Redistributors of these executables must satisfy their respective licences,
 including applicable source and notice requirements. They are not covered by
-the TrameMath MIT licence.
+the TRAME Math MIT licence.
 
 ## Linux preview and desktop libraries
 
 The application uses system-installed **Poppler GLib** and **Cairo** for PDF
-preview, together with **GTK**, **GLib**, **Pango** and **GdkPixbuf** for the
-native desktop interface. Poppler contains GPL-2.0-or-later and other per-file
-terms; Cairo offers LGPL-2.1 or MPL-1.1. The GTK stack principally uses LGPL
-terms. Consult the installed distribution copyright files for the exact builds.
-
-Upstream projects: [Poppler](https://poppler.freedesktop.org/),
-[Cairo](https://www.cairographics.org/), [GTK](https://www.gtk.org/),
-[GLib](https://docs.gtk.org/glib/), [Pango](https://www.pango.org/),
-[GdkPixbuf](https://docs.gtk.org/gdk-pixbuf/).
+preview and **Qt 5 Widgets** for the desktop. The application ships the
+Lazarus 4.8 Qt5Pas binding (1.2.16). The adapted binding sources and LGPL
+terms with linking exception are in `native/qt5pas/` and `COPYING.TXT` there.
+The package includes the binding licence as `Qt5Pas-LGPL.txt`.
+Consult the installed distribution copyright files for Qt, Poppler and Cairo.
 
 ## Fonts
 
@@ -58,9 +54,9 @@ See [DejaVu licence](https://dejavu-fonts.github.io/License.html) and
 ## Numerical references
 
 GNU Octave is used as an independent compatibility and numerical validation
-reference. It is not linked to, bundled with, or required by TrameMath.
+reference. It is not linked to, bundled with, or required by TRAME Math.
 The polynomial QR fitting and root solver are implemented in Pascal in this
 project. Native graphs do not require Gnuplot.
 
-The TRAMETOOLS and TrameMath names and logos identify their respective project
+The TRAMETOOLS and TRAME Math names and logos identify their respective project
 and author. The source licence does not grant an endorsement or trademark right.

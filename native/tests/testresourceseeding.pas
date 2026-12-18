@@ -53,7 +53,7 @@ begin
  Check(not FileExists(Outside+'/model.calc'),'Linked target root is not followed');
  Put(Source+'/image.PNG','PNG bytes'); SeedEditableDirectory(Source,Root+'/examples',['.calc','.png']);
  Check(Get(Root+'/examples/image.PNG')='PNG bytes','Example assets match extension case insensitively');
- Check(AppVersion='0.6.1','Application release version');
+ Check(AppVersion='0.9.0','Application release version');
  WriteLn(Checks,' editable resource seeding and symlink checks passed');
  finally Clean(Root) end;
 end.

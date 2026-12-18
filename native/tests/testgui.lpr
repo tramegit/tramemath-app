@@ -17,9 +17,9 @@ var Files:TTreeView; Options,Numbers,Dark:TCheckBox; Zoom:TComboBox; FitWidth,Fi
  begin
  if (C is TTreeView) and (C.Name<>'FunctionTree') then Files:=TTreeView(C);
  if C is TWorkspaceBrowser then Browser:=TWorkspaceBrowser(C);
- if (C is TCheckBox) and (Pos('Show numerical',C.Caption)=1) then Options:=TCheckBox(C);
+ if (C is TCheckBox) and (C.Caption='Substitution') then Options:=TCheckBox(C);
  if (C is TCheckBox) and (C.Caption='Line numbers') then Numbers:=TCheckBox(C);
- if (C is TCheckBox) and (C.Caption='Editor dark mode') then Dark:=TCheckBox(C);
+ if (C is TCheckBox) and (C.Caption='Dark mode') then Dark:=TCheckBox(C);
  if (C is TComboBox) and (C.Name='PreviewZoom') then Zoom:=TComboBox(C);
  if (C is TComboBox) and (C.Name='EditorZoom') then EditorZoom:=TComboBox(C);
  if (C is TCheckBox) and (C.Name='SinglePage') then SinglePage:=TCheckBox(C);
@@ -67,7 +67,7 @@ begin
  if Abs(PageImage.Width-Round(PageImage.Picture.Width*1.5*Screen.PixelsPerInch/144))>2 then raise Exception.Create('Percentage zoom is incorrect');
  FitPage.Click; if PageImage.Height>PreviewArea.ClientHeight then raise Exception.Create('Fit Page exceeds viewport');
  FitWidth.Click; if Abs(PageImage.Width-(PreviewArea.ClientWidth-40))>2 then raise Exception.Create('Fit Width does not follow viewport');
- Dark.Checked:=True; if Editor.Color<>clBlack then raise Exception.Create('Editor dark mode failed');
+ Dark.Checked:=True; if Editor.Color<>$251E19 then raise Exception.Create('Dark mode failed');
  Window.Invalidate; Application.ProcessMessages; Window.Repaint;
  Bitmap:=Window.GetFormImage; PNG:=TPortableNetworkGraphic.Create;
  try PNG.Assign(Bitmap); PNG.SaveToFile('/tmp/tramemath-editor-dark.png') finally PNG.Free; Bitmap.Free end;

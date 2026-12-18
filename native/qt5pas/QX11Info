@@ -1,0 +1,17 @@
+#include <QByteArray>
+typedef struct _XDisplay Display;
+class QX11Info { public:
+static bool isPlatformX11();
+static int appDpiX(int screen);
+static int appDpiY(int screen);
+static unsigned long appRootWindow(int screen);
+static int appScreen();
+static unsigned long appTime();
+static unsigned long appUserTime();
+static void setAppTime(unsigned long time);
+static void setAppUserTime(unsigned long time);
+static unsigned long getTimestamp();
+static QByteArray nextStartupId();
+static void setNextStartupId(const QByteArray &id);
+static Display* display();
+};

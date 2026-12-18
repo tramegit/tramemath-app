@@ -39,7 +39,7 @@ begin
  Output:=nil; Result:=True;
  if not AnsiMatchStr(Name,['polyval','polyvalm','polyfit','roots','poly','polyder','polyint','conv','deconv','compan','norm','complex','real','imag','conj']) then Exit(False);
  if (Count<>1) and not ((Name='deconv') and (Count=2)) then raise Exception.Create(Name+' does not support the requested number of outputs.');
- for I:=0 to High(Args) do RequireNumeric(Args[I]);
+ for I:=0 to High(Args) do if not ((Name='norm') and (I=1) and Args[I].IsText) then RequireNumeric(Args[I]);
  case Name of
  'complex':begin
  Arity(1,2); A:=Args[0]; RequireReal(A); B:=Scalar(0); if Length(Args)=2 then begin B:=Args[1]; RequireReal(B) end;
@@ -107,8 +107,8 @@ begin
  for I:=0 to N-1 do begin Z:=CDiv(CMul(P[I+1],CV(-1)),P[0]); Value.Items[I]:=ComplexQuantity(Z.Re,Z.Im); if I>0 then Value.Items[I*N+I-1]:=Scalar(1) end; Store(Value);
  end;
  'norm':begin
- Arity(1,2); A:=Args[0]; PowerValue:=2; if Length(Args)=2 then begin RequireScalar(Args[1]); RequireReal(Args[1]); if not Compatible(Args[1],Scalar(0)) then raise Exception.Create('norm order must be dimensionless.'); PowerValue:=Args[1].V end;
- if PowerValue<1 then raise Exception.Create('norm currently supports orders >=1.');
+ Arity(1,2); A:=Args[0]; PowerValue:=2; if Length(Args)=2 then begin if Args[1].IsText then begin if Args[1].TextValue<>'fro' then raise Exception.Create('Unsupported norm option'); PowerValue:=-2 end else begin RequireScalar(Args[1]); RequireReal(Args[1]); if not Compatible(Args[1],Scalar(0)) then raise Exception.Create('norm order must be dimensionless.'); PowerValue:=Args[1].V end end;
+ if (PowerValue<1) and (PowerValue<>-2) then raise Exception.Create('norm currently supports orders >=1.');
  Scale:=0; for I:=0 to EntryCount(A)-1 do begin Q:=ColumnEntry(A,I); Scale:=Max(Scale,Hypot(Q.V,Q.Im)) end;
  Maximum:=0;
  if (Rows(A)>1) and (Cols(A)>1) and (PowerValue=2) and (Scale>0) then begin
@@ -118,7 +118,8 @@ begin
  end else if (Rows(A)>1) and (Cols(A)>1) and (PowerValue=1) then begin
  for I:=0 to A.Cols-1 do begin Sum:=0; for J:=0 to A.Rows-1 do Sum+=Hypot(A.Items[J*A.Cols+I].V,A.Items[J*A.Cols+I].Im); Maximum:=Max(Maximum,Sum) end;
  end else begin
- if (Rows(A)>1) and (Cols(A)>1) then raise Exception.Create('Matrix norm supports orders 1 and 2.');
+ if (Rows(A)>1) and (Cols(A)>1) and (PowerValue<>-2) then raise Exception.Create('Matrix norm supports orders 1, 2 and fro.');
+ if PowerValue=-2 then PowerValue:=2;
  Sum:=0; if Scale>0 then for I:=0 to EntryCount(A)-1 do begin Q:=ColumnEntry(A,I); Sum+=Power(Hypot(Q.V,Q.Im)/Scale,PowerValue) end;
  if Scale>0 then Maximum:=Scale*Power(Sum,1/PowerValue);
  end;

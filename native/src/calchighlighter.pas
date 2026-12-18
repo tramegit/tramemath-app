@@ -92,8 +92,8 @@ begin
  if Line[Position] in ['a'..'z','A'..'Z','_'] then begin
  Inc(Position); while (Position<=Length(Line)) and (Line[Position] in ['a'..'z','A'..'Z','0'..'9','_']) do Inc(Position);
  TokenText:=Copy(Line,Start,Position-Start);
- if (BlockHeader and ((TokenText='hidden') or (TokenText='size'))) or
- AnsiMatchStr(TokenText,['if','elseif','else','end','endif','for','endfor','while','endwhile','function','endfunction','return','break','continue','disp','printf','fprintf','polyout','include','true','false','plot','scatter','stem','stairs','bar','barh','area','hist','errorbar','semilogx','semilogy','loglog','fplot','tmparametric','polar','imagesc','contour','legend','xlim','ylim','xunit','yunit','xscale','yscale','axis','plotsize','colorbar','fill','figure','line','grid','hold','title','xlabel','ylabel','on','off']) then Kind:=ctKeyword
+ if (BlockHeader and AnsiMatchStr(TokenText,['hidden','size','code','source'])) or
+ AnsiMatchStr(TokenText,['if','elseif','else','end','endif','for','endfor','while','endwhile','function','endfunction','switch','case','otherwise','endswitch','try','catch','end_try_catch','assert','return','break','continue','disp','printf','fprintf','polyout','true','false','plot','scatter','stem','stairs','bar','barh','area','hist','errorbar','semilogx','semilogy','loglog','fplot','tmparametric','polar','imagesc','contour','legend','xlim','ylim','xunit','yunit','xscale','yscale','axis','plotsize','colorbar','fill','figure','line','grid','hold','title','xlabel','ylabel','on','off']) then Kind:=ctKeyword
  else if (Position<=Length(Line)) and (Line[Position]='(') then Kind:=ctKeyword
  else if IsUnitName(TokenText) or (PercentCount=1) then Kind:=ctUnit;
  Exit end;
@@ -121,5 +121,5 @@ begin inherited SetRange(Value); RangeState:=PtrUInt(CodeFoldRange.RangeType) en
 procedure TCalcHighlighter.ResetRange;
 begin inherited ResetRange; RangeState:=0 end;
 class function TCalcHighlighter.GetLanguageName:string;
-begin Result:='TrameMath Calc' end;
+begin Result:='TRAME Math Calc' end;
 end.

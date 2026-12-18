@@ -29,27 +29,28 @@ type
 implementation
 uses StrUtils,CalcDoc,CalcSyntax,CalcMetadata,CalcPlot,PreviewCompiler,PDFPreview,AppPaths,FileUtil,Math;
 procedure EvaluatePrefix(const Source,FileName:string; E:TCalcEngine; P:TCalcProgram; Stack:TStrings; Cancel:TThread);
-var Lines,Code,Answer:TStringList; I,J,K,LineOffset:Integer; S,T,Body,Header,Path:string; M:TDocumentMetadata; InBlock,Hidden:Boolean;
- procedure IncludeFile(const Directive:string);
- var N:string; L:TStringList;
+var Lines,Code,Answer:TStringList; I,J,K,LineOffset:Integer; S,T,Body,Header,Path:string; M:TDocumentMetadata; InBlock,Hidden,Listing:Boolean;
+ procedure IncludeFile(const N:string);
+ var L:TStringList;
  begin
- N:=Trim(Copy(Directive,9,MaxInt)); N:=StringArgument(N);
- if (ExtractFileName(N)<>N) or (LowerCase(ExtractFileExt(N))<>'.calc') then raise Exception.Create('include accepts a .calc filename in the same folder');
  Path:=ExpandFileName(ExtractFilePath(FileName)+N); if Stack.IndexOf(Path)>=0 then raise Exception.Create('Circular include: '+N); if Stack.Count>=16 then raise Exception.Create('Include depth limit exceeded');
  L:=TStringList.Create; try L.LoadFromFile(Path); EvaluatePrefix(L.Text,Path,E,P,Stack,Cancel) finally L.Free end;
  end;
  procedure Calculate(const Expr:string);
- begin if StartsStr('include ',Trim(Expr)) then IncludeFile(Trim(Expr)) else E.Statement(Expr) end;
+ begin E.Statement(Expr) end;
  procedure RunCode;
  begin if Code.Count=0 then Exit; Answer:=P.Execute(Code); Answer.Free; Code.Clear end;
  begin
- Stack.Add(ExpandFileName(FileName)); Lines:=TStringList.Create; Code:=TStringList.Create; InBlock:=False;
+ Stack.Add(ExpandFileName(FileName)); Lines:=TStringList.Create; Code:=TStringList.Create; InBlock:=False; Listing:=False;
  try
  ReadMetadata(Source,M,Body,Header); LineOffset:=0; for J:=1 to Length(Source)-Length(Body) do if Source[J]=#10 then Inc(LineOffset); Lines.Text:=Body; P.RegisterDocumentFunctions(Body);
  for I:=0 to Lines.Count-1 do begin
  if (Cancel<>nil) and Cancel.CheckTerminated then raise EAbort.Create('Plot evaluation cancelled');
  S:=Trim(Lines[I]);
  try
+ if Listing then begin if S='<<' then Listing:=False; Continue end;
+ if not InBlock and DocumentInclude(S,T) then begin IncludeFile(T); Continue end;
+ if S='>> source' then begin Listing:=True; Continue end;
  if IsCalculationBlockStart(S,Hidden) then begin InBlock:=True; Continue end;
  if InBlock then begin if S='<<' then begin RunCode; InBlock:=False end else Code.Add(Lines[I]); Continue end;
  if StartsStr('%',S) then Continue;

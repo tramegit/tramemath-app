@@ -76,13 +76,15 @@ end
 -- Populate a readable outline cache without needing an office installation.
 -- Native TOC fields remain available for recalculating page numbers in the editor.
 function Pandoc(doc)
-  local entries, counters = {}, {0,0,0,0,0,0}
+  local offset = tonumber(pandoc.utils.stringify(doc.meta['tm-offset'] or '0')) or 0
+  local entries, counters = {}, {offset,0,0,0,0,0}
   doc:walk{Header=function(h)
     counters[h.level] = counters[h.level] + 1
     for i=h.level+1,6 do counters[i]=0 end
     local number = {}
     for i=1,h.level do number[#number+1]=tostring(counters[i]) end
-    entries[#entries+1]=table.concat(number,'.') .. ' ' .. pandoc.utils.stringify(h.content)
+    local prefix = doc.meta['tm-unnumbered'] and '' or table.concat(number,'.') .. ' '
+    entries[#entries+1]=prefix .. pandoc.utils.stringify(h.content)
   end}
   return doc:walk{RawBlock=function(b)
     if b.format == 'openxml' and b.text:find(' TOC ',1,true) then
@@ -98,4 +100,20 @@ function Pandoc(doc)
       if finish then return pandoc.RawBlock('opendocument',b.text:sub(1,finish-1)..table.concat(cache)..b.text:sub(finish)) end
     end
   end}
+end
+
+
+function CodeBlock(el)
+  if not has_class(el,'tmcode') then return end
+  local rows = {}
+  for line in (el.text .. '\n'):gmatch('(.-)\n') do
+    local text = xml(line:gsub('\t','    '))
+    if FORMAT == 'docx' then
+      rows[#rows+1] = '<w:p><w:pPr><w:shd w:fill="EEEEEE"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono"/><w:color w:val="111111"/></w:rPr><w:t xml:space="preserve">' .. text .. '</w:t></w:r></w:p>'
+    else
+      text = text:gsub(' +',function(s) return '<text:s text:c="' .. #s .. '"/>' end)
+      rows[#rows+1] = '<text:p text:style-name="TMCode">' .. text .. '</text:p>'
+    end
+  end
+  return pandoc.RawBlock(FORMAT == 'docx' and 'openxml' or 'opendocument',table.concat(rows))
 end

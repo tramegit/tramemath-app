@@ -6,10 +6,10 @@ function SupportedWorkspaceFile(const FileName:string):Boolean;
 function NewWorkspacePath(const Folder,Name,RequiredExtension:string):string;
 function NewWorkspaceFolderPath(const Folder,Name:string):string;
 function SuggestedImportName(const Folder,SourcePath:string):string;
-function ImportWorkspaceFile(const SourcePath,Folder,Name:string):string;
+function ImportWorkspaceFile(const SourcePath,Folder,Name:string; CalculateOctave:Boolean=False; CSVHeader:Boolean=False; CSVSeparator:Char=#0; CSVDecimal:Char=#0):string;
 function WorkspaceFolderEmpty(const Folder:string):Boolean;
 implementation
-uses SMathImport,Contnrs {$IFDEF UNIX},BaseUnix{$ENDIF};
+uses EngineeringCSV,OctaveScript,SMathImport,Contnrs {$IFDEF UNIX},BaseUnix{$ENDIF};
 function ExistsAny(const Path:string):Boolean;
 {$IFDEF UNIX}var Info:Stat;{$ENDIF}
 begin
@@ -38,18 +38,20 @@ begin Result:=NewWorkspacePath(Folder,Name,'') end;
 function SuggestedImportName(const Folder,SourcePath:string):string;
 var Base,Ext:string; N:Integer;
 begin
- Ext:=LowerCase(ExtractFileExt(SourcePath)); if Ext='.sm' then Ext:='.calc'; Base:=ChangeFileExt(ExtractFileName(SourcePath),'');
+ Ext:=LowerCase(ExtractFileExt(SourcePath)); if (Ext='.sm') or (Ext='.m') or (Ext='.csv') or (Ext='.tsv') then Ext:='.calc'; Base:=ChangeFileExt(ExtractFileName(SourcePath),'');
  Result:=Base+Ext; N:=2;
  while ExistsAny(IncludeTrailingPathDelimiter(Folder)+Result) do begin Result:=Base+'-'+IntToStr(N)+Ext; Inc(N) end;
 end;
-function ImportWorkspaceFile(const SourcePath,Folder,Name:string):string;
+function ImportWorkspaceFile(const SourcePath,Folder,Name:string; CalculateOctave:Boolean=False; CSVHeader:Boolean=False; CSVSeparator:Char=#0; CSVDecimal:Char=#0):string;
 const PNGSignature:array[0..7] of Byte=($89,$50,$4E,$47,$0D,$0A,$1A,$0A);
 var Source:TFileStream; Target:THandleStream; Handle:THandle; Header:array[0..7] of Byte; I:Integer; Converted,AssetPath,Bytes:string; Images:TObjectList; Image:TSMathImage; Created:TStringList; Existing:TFileStream;
 begin
- if LowerCase(ExtractFileExt(SourcePath))='.sm' then begin
+ if (LowerCase(ExtractFileExt(SourcePath))='.sm') or (LowerCase(ExtractFileExt(SourcePath))='.m') or (LowerCase(ExtractFileExt(SourcePath))='.csv') or (LowerCase(ExtractFileExt(SourcePath))='.tsv') then begin
  Result:=NewWorkspacePath(Folder,Name,'.calc'); Images:=TObjectList.Create(True); Created:=TStringList.Create;
  try
- Converted:=ConvertSMathFileWithAssets(SourcePath,Images);
+ if LowerCase(ExtractFileExt(SourcePath))='.m' then Converted:=ImportOctave(SourcePath,CalculateOctave)
+ else if (LowerCase(ExtractFileExt(SourcePath))='.csv') or (LowerCase(ExtractFileExt(SourcePath))='.tsv') then Converted:=ImportDelimited(SourcePath,CSVHeader,CSVSeparator,CSVDecimal)
+ else Converted:=ConvertSMathFileWithAssets(SourcePath,Images);
  try
  for I:=0 to Images.Count-1 do begin
  Image:=TSMathImage(Images[I]); AssetPath:=IncludeTrailingPathDelimiter(Folder)+Image.FileName;
@@ -75,7 +77,7 @@ begin
  finally Created.Free; Images.Free end;
  Exit;
  end;
- if not SupportedWorkspaceFile(SourcePath) then raise Exception.Create('Import accepts .png, .calc, and SMath .sm files.');
+ if not SupportedWorkspaceFile(SourcePath) then raise Exception.Create('Import accepts .png, .calc, Octave .m and SMath .sm files.');
  Result:=NewWorkspacePath(Folder,Name,LowerCase(ExtractFileExt(SourcePath)));
  if ExtractFileExt(Name)<>LowerCase(ExtractFileExt(SourcePath)) then Result:=NewWorkspacePath(Folder,ChangeFileExt(Name,LowerCase(ExtractFileExt(SourcePath))),LowerCase(ExtractFileExt(SourcePath)));
  Source:=TFileStream.Create(SourcePath,fmOpenRead or fmShareDenyWrite);
