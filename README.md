@@ -18,6 +18,7 @@ The application source is **MIT licensed**. Bundled tools, libraries and fonts
 retain their own licences; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Current release: 0.9.1
+![Interface](darkmode.png)
 
 - Native Free Pascal/Lazarus Qt5 interface with source and PDF preview side by side.
 - Optional editor autocomplete with Tab, and independent dark page preview.
