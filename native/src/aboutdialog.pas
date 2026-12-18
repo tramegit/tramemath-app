@@ -7,7 +7,7 @@ type TAboutDialog=class(TForm)
  private procedure LinkClick(Sender:TObject);
  end;
 implementation
-uses Graphics,LCLIntf,AppPaths,SysUtils;
+uses Graphics,LCLIntf,AppPaths,SysUtils, QtTheme;
 constructor TAboutDialog.Create(AOwner:TComponent);
 var Header,Actions:TPanel; Title:TLabel; Tabs:TPageControl; Page:TTabSheet; Memo:TMemo; Button:TButton;
  procedure InfoPage(const Caption,Body:string);
@@ -18,14 +18,14 @@ var Header,Actions:TPanel; Title:TLabel; Tabs:TPageControl; Page:TTabSheet; Memo
  procedure Link(const Caption,URL:string; Left,Top:Integer);
  var L:TLabel;
  begin
- L:=TLabel.Create(Self); L.Parent:=Actions; L.Caption:=Caption; L.Hint:=URL; L.ShowHint:=True; L.Cursor:=crHandPoint; L.Font.Color:=clBlue; L.Font.Style:=[fsUnderline]; L.Left:=Left; L.Top:=Top; L.OnClick:=@LinkClick;
+ L:=TLabel.Create(Self); L.Parent:=Actions; L.Caption:=Caption; L.Hint:=URL; L.ShowHint:=True; L.Cursor:=crHandPoint; L.Font.Color:=ThemeLinkColor; L.Font.Style:=[fsUnderline]; L.Left:=Left; L.Top:=Top; L.OnClick:=@LinkClick;
  end;
 begin
  inherited CreateNew(AOwner); Name:='AboutDialog'; Caption:='About TRAME Math'; Position:=poOwnerFormCenter; BorderStyle:=bsDialog; ClientWidth:=780; ClientHeight:=640; Font.Name:='DejaVu Sans'; Font.Size:=10;
  Header:=TPanel.Create(Self); Header.Parent:=Self; Header.Align:=alTop; Header.Height:=68; Header.BevelOuter:=bvNone; Header.Caption:='';
  Title:=TLabel.Create(Self); Title.Parent:=Header; Title.Left:=18; Title.Top:=14; Title.Font.Size:=20; Title.Font.Style:=[fsBold]; Title.Caption:='TRAME Math '+AppVersion;
  Actions:=TPanel.Create(Self); Actions.Parent:=Self; Actions.Align:=alBottom; Actions.Height:=144; Actions.BevelOuter:=bvNone; Actions.Caption:='';
- Link('Project page','https://trametools/tm',18,12);
+ Link('Project page','https://trametools.com/fm/',18,12);
  Link('GitHub / source code','https://github.com/TrameGit/tramemath-app',270,12);
  Link('LinkedIn - Paulo C. Ormonde','https://www.linkedin.com/in/paulo-ormonde-75354836/',18,44);
  Link('TRAMETOOLS website','https://trametools.com',18,76);

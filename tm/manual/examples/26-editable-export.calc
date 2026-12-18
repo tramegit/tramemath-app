@@ -1,0 +1,47 @@
+---
+title: "Editable engineering report"
+subtitle: "Export this worksheet to DOCX and ODT"
+language: en
+decimals: 3
+---
+
+**Goal:** Export a typeset PDF or a report with editable equations.
+
+**Do this:** Choose Export > PDF, Word (DOCX) or OpenDocument (ODT); inspect equations in Word/Writer.
+
+**Starting result / behaviour:** PDF retains the Typst layout. DOCX/ODT equations are editable snapshots, not live .calc calculations.
+
+@line
+
+@summary
+# Model and results
+![Simply supported beam](beam.svg){width=60%}
+>> hidden
+load = 12 % kN/m % Uniform load
+span = 6 % m % Beam span
+<<
+>>
+M_max = load*span^2/8 % kN*m % Maximum bending moment
+F_1 = load*span/2 % kN % Support reaction
+alpha = sqrt(2) % Dimensionless coefficient
+Forces = [10 20; 30 40] % kN % Editable matrix
+<<
+The span is >> span % m % << and the support reaction is >> F_1 % kN % <<.
+
+| Quantity | Result |
+| :--- | ---: |
+| Maximum moment | >> M_max % kN*m % << |
+| Reaction | >> F_1 % kN % << |
+: Editable result table
+{fixed-rows=1 fixed-cols=1 widths=2,1}
+
+# Moment diagram
+>>
+position = linspace(0m,span,21);
+bending = load.*position.*(span-position)/2;
+plot(position,bending,"b-","linewidth",2);
+grid on;
+title("Bending moment");
+xlabel("Position [m]");
+ylabel("Moment [N*m]");
+<<

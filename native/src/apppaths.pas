@@ -2,9 +2,9 @@ unit AppPaths;
 {$mode objfpc}{$H+}
 interface
 uses Classes, SysUtils;
-const AppVersion='0.9.0'; TutorialName='TrameMath-Tutorial.pdf';
+const AppVersion='0.9.1'; TutorialName='index.html';
 function ApplicationDataDirectory(const ExecutablePath:string=''):string;
-function TutorialFileName(const ExecutablePath:string=''):string;
+function TutorialFileName(const ExecutablePath:string=''; const Language:string='en'):string;
 function DefaultWorkspace(const ExecutablePath:string=''):string;
 procedure SeedEditableDirectory(const Source,Target:string; const Extensions:array of string);
 implementation
@@ -19,8 +19,13 @@ begin
  if DirectoryExists(Candidate) then Exit(IncludeTrailingPathDelimiter(Candidate));
  raise Exception.Create('Application resources were not found. Reinstall TRAME Math or keep its resource folders beside the project.');
 end;
-function TutorialFileName(const ExecutablePath:string):string;
-begin Result:=ApplicationDataDirectory(ExecutablePath)+'docs'+PathDelim+TutorialName; if not FileExists(Result) then raise Exception.Create('The offline tutorial PDF was not found. Rebuild the documentation or reinstall TRAME Math.') end;
+function TutorialFileName(const ExecutablePath:string; const Language:string):string;
+begin
+ Result:=ApplicationDataDirectory(ExecutablePath)+'docs'+PathDelim+'manual'+PathDelim;
+ if (Language='pt') or (Language='es') then Result+=Language+PathDelim;
+ Result+=TutorialName;
+ if not FileExists(Result) then raise Exception.Create('The offline HTML manual was not found. Reinstall TRAME Math.');
+end;
 procedure CopyMissing(const Source,Target:string);
 var Input:TFileStream; Output:THandleStream; Handle:THandle; Info:Stat;
 begin

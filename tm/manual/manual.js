@@ -1,0 +1,1 @@
+(()=>{const r=document.documentElement;try{const t=localStorage.getItem('tm-manual-theme');if(t==='dark'||t==='light')r.dataset.theme=t}catch(e){} document.querySelector('#mode').addEventListener('click',()=>{r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('tm-manual-theme',r.dataset.theme)}catch(e){}})})();

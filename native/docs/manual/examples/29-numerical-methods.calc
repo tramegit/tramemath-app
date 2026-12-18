@@ -1,0 +1,56 @@
+---
+title: "Integration and root finding"
+---
+
+**Goal:** Pass a function to a numerical method and show its integration region.
+
+**Do this:** Read tutorial_simpson, change the even n, inspect the shaded region and the bisection root.
+
+**Starting result / behaviour:** Integration is about 1.189782475; the cubic root is about 1.52138.
+
+@line
+
+# A function argument
+>>
+curve = @(x) sin(x)+0.1*x^2;
+a = 1;
+b = 2;
+n = 200;
+integral = tutorial_simpson(curve,a,b,n) % Approximate integral
+<<
+The initial integral is approximately 1.189782475. Increase the even subdivision count and compare.
+# The integration region
+>>
+x_area = linspace(a,b,201);
+y_area = curve(x_area);
+figure;
+fill([a x_area b],[0 y_area 0],"blue","facealpha",0.25,"edgecolor","none");
+hold on;
+plot(x_area,y_area,"b-","linewidth",2);
+grid on;
+title("Integration from a to b");
+xlabel("x");
+ylabel("f(x)");
+plotsize(160,75);
+<<
+# Root finding with the bundled function
+>>
+objective = @(x) x^3-x-2;
+root = bissecao(objective,1,2) % Approximate root near 1.52138
+<<
+# An editable implementation
+>> hidden
+% Simpson integration for a positive even subdivision count.
+function result = tutorial_simpson(f,a,b,n)
+  h = (b-a)/n;
+  accumulated = f(a)+f(b);
+  for i = 1:(n-1)
+    if mod(i,2)==0
+      accumulated += 2*f(a+i*h);
+    else
+      accumulated += 4*f(a+i*h);
+    endif
+  endfor
+  result = accumulated*h/3;
+endfunction
+<<

@@ -1,0 +1,6 @@
+>>
+L=4 % m % Span
+q=5 % kN/m % Distributed load
+E=200 % GPa % Elastic modulus
+I=8e-6 % m^4 % Inertia
+<<

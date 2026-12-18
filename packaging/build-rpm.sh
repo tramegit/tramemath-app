@@ -2,7 +2,7 @@
 # Repackage the tested Debian binary payload without recompiling.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VERSION=0.9.0
+VERSION=0.9.1
 RELEASE=1
 DEB="$ROOT/dist/tramemath_${VERSION}-${RELEASE}_amd64.deb"
 OUT="$ROOT/dist/tramemath-${VERSION}-${RELEASE}.x86_64.rpm"

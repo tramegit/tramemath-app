@@ -1,0 +1,16 @@
+# A beam check with physical units
+Inputs, expressions and numerical substitutions stay together.
+>>
+L = 6 % m % Beam span |
+q = 12 % kN/m % Uniform load
+E = 200 % GPa % Young modulus |
+I = 8e-5 % m^4 % Second moment of area
+M_max = q*L^2/8 % kN*m % Maximum bending moment
+w_max = 5*q*L^4/(384*E*I) % mm % Midspan deflection
+limit = L/250 % mm % Serviceability limit
+if w_max < limit
+  disp("PASS: deflection is below the serviceability limit")
+endif
+<<
+@line
+This report is calculated locally from editable plain text.

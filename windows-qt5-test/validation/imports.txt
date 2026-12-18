@@ -1,0 +1,10 @@
+Qt5 binding imports: 1281 missing: 0
+Checks: 14686 Missing: []
+PASS embedded MAINICON 16x16, BI_RGB, 32 bits
+PASS embedded MAINICON 24x24, BI_RGB, 32 bits
+PASS embedded MAINICON 32x32, BI_RGB, 32 bits
+PASS embedded MAINICON 48x48, BI_RGB, 32 bits
+PASS embedded MAINICON 64x64, BI_RGB, 32 bits
+PASS embedded MAINICON 128x128, BI_RGB, 32 bits
+PASS embedded MAINICON 256x256, BI_RGB, 32 bits
+OK: Lazarus loaded 7 images.

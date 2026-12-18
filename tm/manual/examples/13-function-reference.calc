@@ -1,0 +1,59 @@
+---
+title: "Function reference by example"
+---
+
+**Goal:** Find and try the implemented scalar functions.
+
+**Do this:** Use the Functions tree to insert a signature, then supply arguments.
+
+**Starting result / behaviour:** Degree functions use names such as sind and atan2d; sin uses radians.
+
+@line
+
+# Radian functions and inverses
+>>
+sin_value = sin(pi/6)
+cos_value = cos(pi/3)
+tan_value = tan(pi/4)
+cot_value = cot(pi/4)
+sec_value = sec(pi/3)
+csc_value = csc(pi/6)
+asin_value = asin(0.5)
+acos_value = acos(0.5)
+atan_value = atan(1)
+acot_value = acot(1)
+asec_value = asec(2)
+acsc_value = acsc(2)
+atan2_value = atan2(1m,1m)
+<<
+
+# Decimal-degree functions and inverses
+>>
+sind_value = sind(30)
+cosd_value = cosd(60)
+tand_value = tand(45)
+cotd_value = cotd(45)
+secd_value = secd(60)
+cscd_value = cscd(30)
+asind_value = asind(0.5)
+acosd_value = acosd(0.5)
+atand_value = atand(1)
+acotd_value = acotd(1)
+asecd_value = asecd(2)
+acscd_value = acscd(2)
+atan2d_value = atan2d(1m,1m)
+radians = deg2rad(45)
+degrees = rad2deg(pi/4)
+<<
+
+# Remaining scalar functions and logic
+>>
+ln_value = ln(exp(2))
+log_value = log(exp(2))
+safe_or = true || unknown_variable
+safe_and = false && unknown_variable
+not_value = !false
+comparisons = [1<2, 1<=2, 2>1, 2>=1, 1==1, 1~=2, 1!=2]
+matrix_total = sum([1 2;3 4])
+matrix_mean = mean([1 2;3 4])
+<<

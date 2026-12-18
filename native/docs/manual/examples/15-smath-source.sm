@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<worksheet xmlns="http://smath.info/schemas/worksheet/1.0">
+  <settings><calculation><precision>3</precision><significantDigitsMode>false</significantDigitsMode></calculation></settings>
+  <regions type="content">
+    <region top="0" left="0"><text><content><p>SMath import example: beam moment</p></content></text></region>
+    <region top="40" left="0"><math><description active="true"><content><p>Uniform line load</p></content></description><input>
+      <e type="operand">q</e><e type="operand">12</e><e type="operand" style="unit">kN</e><e type="operator" args="2">*</e><e type="operand" style="unit">m</e><e type="operator" args="2">/</e><e type="operator" args="2">:</e>
+    </input><contract><e type="operand" style="unit">kN</e><e type="operand" style="unit">m</e><e type="operator" args="2">/</e></contract></math></region>
+    <region top="80" left="0"><math><description active="true"><content><p>Beam span</p></content></description><input>
+      <e type="operand">L</e><e type="operand">6</e><e type="operand" style="unit">m</e><e type="operator" args="2">*</e><e type="operator" args="2">:</e>
+    </input></math></region>
+    <region top="120" left="0"><math><description active="true"><content><p>Maximum bending moment</p></content></description><input>
+      <e type="operand">M.max</e><e type="operand">q</e><e type="operand">L</e><e type="operand">2</e><e type="operator" args="2">^</e><e type="operator" args="2">*</e><e type="operand">8</e><e type="operator" args="2">/</e><e type="operator" args="2">:</e>
+    </input><contract><e type="operand" style="unit">kN</e><e type="operand" style="unit">m</e><e type="operator" args="2">*</e></contract></math></region>
+    <region top="160" left="0"><math><input>
+      <e type="operand">M.max</e><e type="operand">100</e><e type="operand" style="unit">kN</e><e type="operator" args="2">*</e><e type="operand" style="unit">m</e><e type="operator" args="2">*</e><e type="operator" args="2">≤</e>
+      <e type="operand">status</e><e type="operand" style="string">Within the example limit</e><e type="operator" args="2">:</e>
+      <e type="operand">status</e><e type="operand" style="string">Above the example limit</e><e type="operator" args="2">:</e><e type="function" args="3">if</e>
+    </input></math></region>
+    <region top="200" left="0"><math><input><e type="operand">status</e></input></math></region>
+  </regions>
+</worksheet>

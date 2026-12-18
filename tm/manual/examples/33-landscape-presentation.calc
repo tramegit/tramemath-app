@@ -1,0 +1,47 @@
+---
+title: "From calculation to presentation"
+subtitle: "A paginated landscape PDF"
+author: "Engineering team"
+language: en
+orientation: landscape
+font-body-size: 14
+font-math-size: 18
+cover-image: "tramemath-logo.png"
+---
+
+
+
+@cover
+
+**Goal:** Use a cover, landscape pages and explicit page breaks for a presentation.
+
+**Do this:** Choose Landscape above the preview; use Options > Page for margins, select Single page and a page number, then export PDF.
+
+**Starting result / behaviour:** The result is a paginated landscape document with live source calculations.
+
+@line
+
+@newpage
+# Model and assumptions
+![Simply supported beam](beam.svg){width=75%}
+>>
+span = 6 % m % Beam span |
+load = 12 % kN/m % Uniform load
+<<
+@newpage
+# Result and diagram
+>>
+moment = load*span^2/8 % kN*m % Maximum moment
+x = linspace(0,1,81)*span;
+M = load*x.*(span-x)/2;
+figure;
+plot(x,M,"linewidth",2);
+grid on;
+xunit("m");
+xlabel("Position");
+yunit("kN*m");
+ylabel("Moment");
+title("Bending moment");
+plotsize(230,60);
+<<
+This is a landscape PDF workflow using @newpage, not a slide-animation editor or a PowerPoint exporter.

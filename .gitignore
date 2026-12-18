@@ -24,3 +24,7 @@ tm/downloads/*.deb
 
 # Temporary RPM build trees
 native/.rpm-build.*/
+
+# Windows build products
+windows-qt5-test/native/bin/
+windows-qt5-test/native/build/

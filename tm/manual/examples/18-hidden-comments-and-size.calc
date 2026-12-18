@@ -1,0 +1,46 @@
+---
+title: "Hidden calculations and proportional math sizes"
+---
+
+**Goal:** Keep calculations active without printing their blocks.
+
+**Do this:** Compare a hidden block, a size-18 block and a hidden size-14 block.
+
+**Starting result / behaviour:** Hidden calculations still execute and still report errors. Descriptions scale with mathematics.
+
+@line
+
+% Outside calculation blocks, this entire comment line is not rendered.
+# Background calculations
+The following hidden block defines quantities without printing them.
+>> hidden
+length = 4m;
+width = 3m;
+<<
+
+# Normal-size calculation
+>> size 12
+area = length*width % m^2 % A 12 pt formula with its proportional description
+<<
+
+@newline
+# Enlarged calculation
+>> size 18
+force = 36kN % kN % A larger definition and description
+stress = force/area % kPa % The same proportional formatting applies to equations
+<<
+
+# Compact calculation
+>> size 9
+ratio = length/width % % Compact mathematical notation
+<<
+
+% Hidden and size can be combined; a calculation error is still visible.
+>> hidden size 14
+check_value = area/12m^2;
+<<
+
+First source line.
+Second source line.
+@newline
+This sentence contains inline mathematics: >> 2m*2m % m^2 % <<.

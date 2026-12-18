@@ -1,0 +1,55 @@
+---
+title: "Plot Editor workshop"
+language: en
+---
+
+**Goal:** Create, edit and validate the supported 2D graph families.
+
+**Do this:** Place the cursor on a graph and choose Plot Editor; choose a line style, marker or legend position; use an RGB picker; Apply twice.
+
+**Starting result / behaviour:** The preview follows the source. Repeated Apply does not add extra figure/hold commands; disabled fields do not affect output.
+
+@line
+
+# Worksheet data
+>> hidden
+x = [0 1 2 3];
+y = [1 4 2 5];
+Y = [1 2; 4 3; 2 4; 5 6];
+Z = [1 2 3; 4 6 5; 7 8 9];
+radius = @(t) 1+0.4*cos(3*t);
+<<
+# Lines and markers
+>>
+figure;
+plot(x,y,"-o","linewidth",2,"displayname","Measurements");
+grid on;
+legend("location","northwest");
+title("Measured response");
+plotsize(160,70);
+<<
+# Grouped bars
+>>
+figure;
+bar(x,Y,"grouped");
+grid on;
+title("Two load cases");
+plotsize(160,70);
+<<
+@newpage
+# A polar function
+>>
+figure;
+polar(radius,[0 2*pi]);
+grid on;
+title("Captured function in polar coordinates");
+plotsize(160,70);
+<<
+# A matrix field
+>>
+figure;
+imagesc(Z);
+title("Matrix heatmap");
+plotsize(160,70);
+<<
+The complete 32-plot-editor.calc gallery demonstrates all plot commands available in the editor, including scatter, stem, stairs, barh, area, fill, hist, errorbar, logarithmic plots, fplot, parametric curves, contours and reference lines.

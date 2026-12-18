@@ -94,7 +94,7 @@ demo: cli
 	bin/typst compile --root . examples/.calc-build/demo/document.typ examples/.calc-build/demo/document.pdf
 
 docs:
-	bin/typst compile --root . docs/tutorial.typ docs/TrameMath-Tutorial.pdf
+	python3 scripts/build-web-manual.py
 deb: all docs
 	../packaging/build-deb.sh
 clean:
@@ -196,3 +196,9 @@ test-engineering-doc:
 	mkdir -p build bin
 	$(FPC) -Fu./src -FU./build -FE./bin tests/testengineeringdoc.pas
 	./bin/testengineeringdoc
+
+.PHONY: test-smath-degrees
+test-smath-degrees:
+	mkdir -p build bin
+	$(FPC) -Fu./src -FU./build -FE./bin tests/testsmathdegrees.pas
+	./bin/testsmathdegrees

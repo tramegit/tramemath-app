@@ -1,0 +1,19 @@
+# Tables with live calculations
+Text, units and inline mathematics share the same document.
+| Quantity | Value | Notes |
+| :--- | ---: | :--- |
+| Span | 6 m | Simply supported |
+| Line load | 12 kN/m | Service load |
+| Moment | >> 12kN/m*(6m)^2/8 % kN*m % << | Calculated from the inputs |
+: Design input summary
+{fixed-rows=1 fixed-cols=1 widths=180,140,300}
+
+# Parallel results
+>>
+span = 6 % m % Span |
+load = 12 % kN/m % Uniform load
+moment = load*span^2/8 % kN*m % Maximum moment |
+reaction = load*span/2 % kN % End reaction
+<<
+@line
+Use the Table Editor to edit the grid, resize columns and reuse templates.

@@ -20,11 +20,14 @@ type
   destructor Destroy; override;
  end;
  TImporter=class
-  Names,TextVariables,TextValues,Defined,DeclaredAll,Referenced:TStringList; Pending:TObjectList; Reordered:Integer; Lines:TStringList;
+  Names,TextVariables,TextValues,Defined,DeclaredAll,Referenced,AngleVariables:TStringList; Pending:TObjectList; Reordered:Integer; Lines:TStringList;
   XML:TXMLDocument; Assets:TObjectList; InBlock:Boolean; RegionNumber:Integer;
   function Identifier(const Name:string):string;
   function Parse(Node:TDOMNode):TExpression;
   function Expr(Node:TExpression):string;
+  function AngleKind(Node:TExpression):Integer;
+  function DegreeExpr(Node:TExpression):string;
+  procedure SetAngle(const Name:string; Kind:Integer);
   function TextCode(const Value:string):Integer;
   function Missing(Expression:TExpression):string;
   procedure DefinedBy(Expression:TExpression);
@@ -66,15 +69,15 @@ begin Args.Free; inherited end;
 destructor TPendingRegion.Destroy;
 begin Expression.Free; inherited end;
 constructor TImporter.Create(Images:TObjectList);
-begin DeclaredAll:=TStringList.Create; DeclaredAll.CaseSensitive:=True; Referenced:=TStringList.Create; Referenced.CaseSensitive:=True; Defined:=TStringList.Create; Defined.CaseSensitive:=True; Pending:=TObjectList.Create(True); Assets:=Images; Names:=TStringList.Create; Names.CaseSensitive:=True; TextVariables:=TStringList.Create; TextVariables.CaseSensitive:=True; TextValues:=TStringList.Create; TextValues.CaseSensitive:=True; Lines:=TStringList.Create end;
+begin AngleVariables:=TStringList.Create; AngleVariables.CaseSensitive:=True; DeclaredAll:=TStringList.Create; DeclaredAll.CaseSensitive:=True; Referenced:=TStringList.Create; Referenced.CaseSensitive:=True; Defined:=TStringList.Create; Defined.CaseSensitive:=True; Pending:=TObjectList.Create(True); Assets:=Images; Names:=TStringList.Create; Names.CaseSensitive:=True; TextVariables:=TStringList.Create; TextVariables.CaseSensitive:=True; TextValues:=TStringList.Create; TextValues.CaseSensitive:=True; Lines:=TStringList.Create end;
 destructor TImporter.Destroy;
-begin Referenced.Free; DeclaredAll.Free; Pending.Free; Defined.Free; XML.Free; Lines.Free; TextValues.Free; TextVariables.Free; Names.Free; inherited end;
+begin AngleVariables.Free; Referenced.Free; DeclaredAll.Free; Pending.Free; Defined.Free; XML.Free; Lines.Free; TextValues.Free; TextVariables.Free; Names.Free; inherited end;
 function TImporter.Identifier(const Name:string):string;
 const Greek:array[0..23] of string=('α','β','γ','δ','ε','ζ','η','θ','ι','κ','λ','μ','ν','ξ','ο','π','ρ','σ','τ','υ','φ','χ','ψ','ω');
  English:array[0..23] of string=('alpha','beta','gamma','delta','epsilon','zeta','eta','theta','iota','kappa','lambda','mu','nu','xi','omicron','pi','rho','sigma','tau','upsilon','phi','chi','psi','omega');
 var I,J:Integer; Original,Candidate:string; C:Char;
 begin
- if Name='π' then Exit('pi'); I:=Names.IndexOfName(Name); if I>=0 then Exit(Names.ValueFromIndex[I]);
+ if (Name='π') or (Name='pi') then Exit('pi'); I:=Names.IndexOfName(Name); if I>=0 then Exit(Names.ValueFromIndex[I]);
  Original:=Name; Candidate:=Name;
  for I:=0 to High(Greek) do Candidate:=StringReplace(Candidate,Greek[I],English[I],[rfReplaceAll]);
  Candidate:=StringReplace(Candidate,'ϕ','phi',[rfReplaceAll]); Candidate:=StringReplace(Candidate,'ϑ','theta',[rfReplaceAll]); Candidate:=StringReplace(Candidate,'ϵ','epsilon',[rfReplaceAll]);
@@ -135,6 +138,58 @@ begin
 end;
 function Unwrap(const Text:string):string;
 begin Result:=Text; if (Length(Text)>1) and (Text[1]='(') and (Text[Length(Text)]=')') then Result:=Copy(Text,2,Length(Text)-2) end;
+function IsDegree(Node:TExpression):Boolean;
+begin Result:=(Node<>nil) and (Node.Kind='unit') and (Node.Text='°') end;
+
+procedure TImporter.SetAngle(const Name:string; Kind:Integer);
+begin AngleVariables.Values[Name]:=IntToStr(Kind) end;
+
+{ 0 = ordinary scalar, 1 = stored decimal degrees, 2 = radians.
+  Inference follows the postfix tree and the definitions already emitted;
+  it never changes radian trig calls simply because another region uses degrees. }
+function TImporter.AngleKind(Node:TExpression):Integer;
+var A,B:Integer;
+begin
+ Result:=0;
+ if Node.Kind='unit' then begin if IsDegree(Node) then Result:=1 else if Node.Text='rad' then Result:=2; Exit end;
+ if Node.Kind='atom' then begin
+  Result:=StrToIntDef(AngleVariables.Values[Node.Text],0);
+  if AnsiMatchStr(Node.Text,['π','pi']) then Result:=2; Exit;
+ end;
+ if Node.Kind='function' then begin
+  if AnsiMatchStr(Node.Text,['asin','acos','atan','atan2']) then Exit(2);
+  if AnsiMatchStr(Node.Text,['asind','acosd','atand','atan2d']) then Exit(1);
+  if (Node.Text='if') and (Node.Args.Count=3) then begin
+   A:=AngleKind(TExpression(Node.Args[1])); B:=AngleKind(TExpression(Node.Args[2]));
+   if A=B then Exit(A);
+  end;
+  if (Node.Args.Count>0) and AnsiMatchStr(Node.Text,['abs','round','floor','ceil','fix','min','max','mean']) then Exit(AngleKind(TExpression(Node.Args[0])));
+  Exit;
+ end;
+ if Node.Kind<>'operator' then Exit;
+ if (Node.Args.Count=1) and AnsiMatchStr(Node.Text,['+','-']) then Exit(AngleKind(TExpression(Node.Args[0])));
+ if Node.Args.Count<>2 then Exit;
+ A:=AngleKind(TExpression(Node.Args[0])); B:=AngleKind(TExpression(Node.Args[1]));
+ if AnsiMatchStr(Node.Text,['+','-']) then begin if (A=1) or (B=1) then Exit(1); if (A=2) or (B=2) then Exit(2) end;
+ if AnsiMatchStr(Node.Text,['*','.*','·']) then begin
+  if IsDegree(TExpression(Node.Args[0])) or IsDegree(TExpression(Node.Args[1])) then Exit(1);
+  if A=0 then Exit(B); if B=0 then Exit(A)
+ end;
+ if AnsiMatchStr(Node.Text,['/','./']) and (B=0) then Exit(A);
+end;
+
+function TImporter.DegreeExpr(Node:TExpression):string;
+var Op:string; I:Integer;
+begin
+ if AngleKind(Node)=1 then Exit(Expr(Node));
+ if (Node.Kind='function') and AnsiMatchStr(Node.Text,['asin','acos','atan','atan2']) then begin
+  Op:=Node.Text+'d'; Result:=Op+'(';
+  for I:=0 to Node.Args.Count-1 do begin if I>0 then Result+=','; Result+=Expr(TExpression(Node.Args[I])) end;
+  Exit(Result+')');
+ end;
+ Result:='('+Expr(Node)+'*180/pi)';
+end;
+
 function TImporter.Expr(Node:TExpression):string;
 var I,Rows,Cols:Integer; Op:string; F:TFormatSettings; Number:Double; A,B:TExpression;
  function Operand(Child:TExpression; RightSide:Boolean):string;
@@ -151,6 +206,7 @@ var I,Rows,Cols:Integer; Op:string; F:TFormatSettings; Number:Double; A,B:TExpre
 begin
  if Node.Kind='string' then Exit(StringLiteral(Node.Text));
  if Node.Kind='unit' then begin
+ if IsDegree(Node) then Exit('1');
  if not IsUnitName(Node.Text) then raise Exception.Create('Unsupported unit: '+Node.Text);
  Exit(Node.Text);
  end;
@@ -180,6 +236,7 @@ begin
  end;
  if (Node.Kind='function') and (Op<>'if') then begin
  if Op='ln' then Op:='log';
+ if (Node.Args.Count=1) and AnsiMatchStr(Op,['sin','cos','tan']) and (AngleKind(TExpression(Node.Args[0]))=1) then Op+='d';
  if not AnsiMatchStr(Op,['sqrt','abs','sin','cos','tan','asin','acos','atan','atan2','sind','cosd','tand','asind','acosd','atand','atan2d','sinh','cosh','tanh','exp','log','log10','floor','ceil','round','fix','min','max','sum','mean','transpose','inv','length','numel','size','linspace']) then raise Exception.Create('Unsupported function: '+Node.Text);
  Result:=Op+'('; for I:=0 to Node.Args.Count-1 do begin if I>0 then Result+=','; Result+=Unwrap(Expr(TExpression(Node.Args[I]))) end; Exit(Result+')');
  end;
@@ -188,6 +245,18 @@ begin
  case Op of '≤':Op:='<='; '≥':Op:='>='; '≠':Op:='~='; '≡','=':Op:='=='; '∧':Op:='&'; '∨':Op:='|'; '·':Op:='*' end;
  if not AnsiMatchStr(Op,['+','-','*','/','^','<','>','<=','>=','==','~=','!=','&','|','.*','./','.^']) then raise Exception.Create('Unsupported operator: '+Node.Text);
  A:=TExpression(Node.Args[0]); B:=TExpression(Node.Args[1]);
+ if AnsiMatchStr(Op,['*','.*']) then begin
+  if IsDegree(A) and (B.Kind='atom') then Exit(Expr(B));
+  if IsDegree(B) and (A.Kind='atom') then Exit(Expr(A));
+ end;
+ if AnsiMatchStr(Op,['/','./']) and IsDegree(B) then begin
+  if AngleKind(A)=1 then Exit(Expr(A));
+  Exit(DegreeExpr(A));
+ end;
+ if AnsiMatchStr(Op,['+','-','<','>','<=','>=','==','~=','!=']) then begin
+  if (AngleKind(A)=1) and (AngleKind(B)=2) then Exit('('+Expr(A)+Op+DegreeExpr(B)+')');
+  if (AngleKind(A)=2) and (AngleKind(B)=1) then Exit('('+DegreeExpr(A)+Op+Expr(B)+')');
+ end;
  if (A.Kind='atom') and (Names.IndexOfName(A.Text)>=0) and (TextVariables.IndexOf(Names.Values[A.Text])>=0) and (B.Kind='string') then Result:='('+Expr(A)+Op+IntToStr(TextCode(B.Text))+')'
  else Result:='('+Operand(A,False)+Op+Operand(B,True)+')';
 end;
@@ -247,6 +316,14 @@ procedure TImporter.Emit(Node:TExpression; const Units,Description,Indent:string
 var A,B,C:TExpression; Name,RHS,OutputUnit,Meta,Condition:string; I:Integer; IsDefinition:Boolean; Temp:TExpression; F:TFormatSettings; LiteralValue:Double;
 begin
  BeginBlock;
+ if (Node.Kind='function') and (Node.Text='line') then begin
+  if Node.Args.Count<3 then raise Exception.Create('Invalid SMath line block');
+  A:=TExpression(Node.Args[Node.Args.Count-2]); B:=TExpression(Node.Args[Node.Args.Count-1]);
+  if (A.Kind<>'atom') or (B.Kind<>'atom') or (B.Text<>'1') or (StrToIntDef(A.Text,-1)<>Node.Args.Count-2) then
+   raise Exception.Create('Unsupported SMath line block layout');
+  for I:=0 to Node.Args.Count-3 do Emit(TExpression(Node.Args[I]),'',Description,Indent);
+  Exit;
+ end;
  if (Node.Text='if') and (Node.Kind='function') then begin
  if not (Node.Args.Count in [2,3]) then raise Exception.Create('if requires two or three arguments');
  Lines.Add(Indent+'if '+Expr(TExpression(Node.Args[0])));
@@ -255,7 +332,7 @@ begin
  Lines.Add(Indent+'endif'); Exit;
  end;
  IsDefinition:=(Node.Kind='operator') and (Node.Text=':') and (Node.Args.Count=2);
- OutputUnit:=Units; Meta:=''; Name:=''; A:=nil;
+ OutputUnit:=Units; if Units='°' then OutputUnit:=''; Meta:=''; Name:=''; A:=nil;
  if IsDefinition then begin
  A:=TExpression(Node.Args[0]); B:=TExpression(Node.Args[1]);
  if A.Kind<>'atom' then raise Exception.Create('Function and indexed definitions are not supported by the SMath importer yet');
@@ -276,11 +353,13 @@ begin
  Lines.Add(Indent+Name+' = '+IntToStr(TextCode(B.Text))+';'); Exit;
  end;
  RHS:=Unwrap(Expr(B));
+ if Units='°' then RHS:=Unwrap(DegreeExpr(B));
+ if Units='°' then SetAngle(A.Text,1) else SetAngle(A.Text,AngleKind(B));
  { Literal quantities retain their original display units and concise definition. }
  if (Units='') and (B.Text='*') and (B.Args.Count=2) then begin
  C:=TExpression(B.Args[1]); Temp:=TExpression(B.Args[0]);
  F:=DefaultFormatSettings; F.DecimalSeparator:='.';
- if (C.Kind='unit') and (Temp.Kind='atom') and TryStrToFloat(Temp.Text,LiteralValue,F) then begin OutputUnit:=Expr(C); RHS:=Expr(Temp) end;
+ if (C.Kind='unit') and (Temp.Kind='atom') and TryStrToFloat(Temp.Text,LiteralValue,F) then begin if IsDegree(C) then OutputUnit:='' else OutputUnit:=Expr(C); RHS:=Expr(Temp) end;
  end;
  if TextVariables.IndexOf(Name)>=0 then raise Exception.Create('Mixed text and numeric assignments are unsupported: '+Name);
  RHS:=Name+' = '+RHS;
@@ -292,7 +371,7 @@ begin
  end;
  if TextValues.Count>0 then Lines.Add(Indent+'endif'); Exit;
  end else if Node.Kind='string' then begin Lines.Add(Indent+'disp('+StringLiteral(Node.Text)+')'); Exit end
- else RHS:=Expr(Node);
+ else if Units='°' then RHS:=DegreeExpr(Node) else RHS:=Expr(Node);
  if (OutputUnit<>'') or (Description<>'') then begin
  if (OutputUnit='') and (Pos('%',Description)=0) then Meta:=' % '+Description
  else if Pos('%',Description)=0 then Meta:=' % '+OutputUnit+' % '+Description
@@ -354,7 +433,7 @@ begin
  if M<>nil then begin
  E:=Parse(Child(M,'input')); U:=nil;
  try
- Units:=''; N:=Child(M,'contract'); if N<>nil then begin U:=Parse(N); Units:=Expr(U) end;
+ Units:=''; N:=Child(M,'contract'); if N<>nil then begin U:=Parse(N); if IsDegree(U) then Units:='°' else Units:=Expr(U) end;
  Description:=''; N:=Child(M,'description'); if (N<>nil) and (Attribute(N,'active')<>'false') then Description:=DescriptionText(N);
  CollectSymbols(E); Deferred:=TPendingRegion.Create; Deferred.Expression:=E; E:=nil; Deferred.Units:=Units; Deferred.Description:=Description; Deferred.Index:=RegionNumber;
  if Missing(Deferred.Expression)<>'' then Inc(Reordered); Pending.Add(Deferred); FlushPending;
@@ -389,6 +468,7 @@ begin
  if TextVariables.Count>0 then Lines.Add('Text-valued variables use numeric identifiers internally; their original messages are displayed with conditional disp commands.');
  for I:=0 to Referenced.Count-1 do if DeclaredAll.IndexOf(Referenced[I])<0 then Lines.Add('Warning: source symbol `'+Referenced[I]+'` has no definition. A conditional branch using it may not have run for the current inputs.');
  if Reordered>0 then Lines.Add('Forward references were resolved by reordering '+IntToStr(Reordered)+' mathematical regions.');
+ Lines.Add('SMath angle convention: explicit degree values are stored as decimal degrees; degree-valued trigonometric arguments use sind, cosd or tand. Radian arguments retain ordinary Octave trigonometry.');
  Lines.Add('SMath compatibility: zero-valued scalar additive terms may adopt the dimensions of the other term. Nonzero terms remain unit checked.');
  Result:=WriteMetadata(Lines.Text,M); Result:=StringReplace(Result,'---'+LineEnding,'---'+LineEnding+'smath_zero: true'+LineEnding,[]);
  Calculation:=Child(Child(XML.DocumentElement,'settings'),'calculation');

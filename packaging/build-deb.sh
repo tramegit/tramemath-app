@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VERSION=0.9.0-1
+VERSION=0.9.1-1
 ARCH=$(dpkg --print-architecture)
 [ "$ARCH" = amd64 ] || { echo 'This release targets amd64.' >&2; exit 1; }
 STAGE="$ROOT/native/build/debian-package"
@@ -36,10 +36,9 @@ printf '#!/bin/sh\nexec /usr/lib/tramemath/bin/calccli "$@"\n' > "$STAGE/usr/bin
 chmod 755 "$STAGE/usr/bin/"*
 copy_resources "$ROOT/native/examples" "$STAGE/usr/share/tramemath/examples"
 copy_resources "$ROOT/native/docs/tutorial-examples" "$STAGE/usr/share/tramemath/docs/tutorial-examples"
-install -m644 "$ROOT/native/docs/TrameMath-Tutorial.pdf" "$STAGE/usr/share/doc/tramemath/"
+cp -a "$ROOT/native/docs/manual" "$STAGE/usr/share/tramemath/docs/manual"
 install -m644 "$ROOT/native/docs/release-review.txt" "$STAGE/usr/share/doc/tramemath/"
 install -m644 "$ROOT/native/docs/revisao-engenharia.md" "$STAGE/usr/share/doc/tramemath/"
-ln -s ../../doc/tramemath/TrameMath-Tutorial.pdf "$STAGE/usr/share/tramemath/docs/TrameMath-Tutorial.pdf"
 install -m644 "$ROOT/THIRD_PARTY_NOTICES.md" "$STAGE/usr/share/doc/tramemath/"
 cp "$ROOT"/native/licenses/*.txt "$STAGE/usr/share/doc/tramemath/"
 cp /usr/share/lazarus/4.8.0/COPYING.LGPL.txt "$STAGE/usr/share/doc/tramemath/Lazarus-LGPL.txt"
@@ -54,7 +53,7 @@ SynEdit: MPL-1.1 or GPL-2.0-or-later, with upstream per-file notices.
 COPYRIGHT
 install -m644 "$ROOT/packaging/tramemath.desktop" "$STAGE/usr/share/applications/"
 install -m644 "$ROOT/packaging/tramemath.xml" "$STAGE/usr/share/mime/packages/"
-convert "$ROOT/native/assets/tramemath.ico[0]" -resize 256x256 "$STAGE/usr/share/icons/hicolor/256x256/apps/tramemath.png"
+convert "$ROOT/native/assets/tramemath.png" -resize 256x256 "$STAGE/usr/share/icons/hicolor/256x256/apps/tramemath.png"
 DEPSDIR="$ROOT/native/build/debian-deps"
 mkdir -p "$DEPSDIR/debian"
 printf 'Source: tramemath\nSection: science\nPriority: optional\nMaintainer: TRAME Math local build <noreply@example.invalid>\n\nPackage: tramemath\nArchitecture: amd64\nDescription: Offline engineering worksheets\n' > "$DEPSDIR/debian/control"
@@ -66,7 +65,7 @@ test -n "$DEPS"
 SIZE=$(du -sk "$STAGE/usr" | cut -f1)
 cat > "$STAGE/DEBIAN/control" <<CONTROL
 Package: tramemath
-Homepage: https://trametools/tm
+Homepage: https://trametools.com/fm/
 Version: $VERSION
 Section: science
 Priority: optional
@@ -79,7 +78,7 @@ Description: Offline engineering worksheets with editable document export
  Pascal/Lazarus calculation editor with unit-aware mathematics, matrices,
  programming, vector plots, bundled Typst PDF rendering and bundled Pandoc
  for DOCX/ODT export with editable equations, tables and embedded images.
- Includes a complete English tutorial and editable examples.
+ Includes an offline English, Portuguese and Spanish HTML manual and editable examples.
 CONTROL
 find "$STAGE/usr" -type d -exec chmod 755 {} +
 desktop-file-validate "$STAGE/usr/share/applications/tramemath.desktop"

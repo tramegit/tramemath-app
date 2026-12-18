@@ -1,0 +1,125 @@
+<worksheet>
+  <regions>
+    <region>
+      <math>
+        <input>
+          <e type="operand">theta</e>
+          <e type="operand">30</e>
+          <e type="operand" style="unit">°</e>
+          <e type="operator" args="2">*</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region>
+      <math>
+        <input>
+          <e type="operand">s1</e>
+          <e type="operand">theta</e>
+          <e type="function" args="1">sin</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region>
+      <math>
+        <input>
+          <e type="operand">c1</e>
+          <e type="operand">60</e>
+          <e type="operand" style="unit">°</e>
+          <e type="operator" args="2">*</e>
+          <e type="function" args="1">cos</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region>
+      <math>
+        <input>
+          <e type="operand">t1</e>
+          <e type="operand">theta</e>
+          <e type="operand">15</e>
+          <e type="operand" style="unit">°</e>
+          <e type="operator" args="2">*</e>
+          <e type="operator" args="2">+</e>
+          <e type="function" args="1">tan</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region>
+      <math>
+        <input>
+          <e type="operand">rad_result</e>
+          <e type="operand">pi</e>
+          <e type="operand">2</e>
+          <e type="operator" args="2">/</e>
+          <e type="function" args="1">sin</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region>
+      <math>
+        <input>
+          <e type="operand">invangle</e>
+          <e type="operand">1</e>
+          <e type="function" args="1">atan</e>
+          <e type="operator" args="2">:</e>
+        </input>
+        <contract>
+          <e type="operand" style="unit">°</e>
+        </contract>
+      </math>
+    </region>
+    <region>
+      <math>
+        <input>
+          <e type="operand">inv2</e>
+          <e type="operand">0.5</e>
+          <e type="function" args="1">asin</e>
+          <e type="operand" style="unit">°</e>
+          <e type="operator" args="2">/</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region>
+      <math>
+        <input>
+          <e type="operand">s2</e>
+          <e type="operand">invangle</e>
+          <e type="function" args="1">sin</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region>
+      <math>
+        <input>
+          <e type="operand">ratio</e>
+          <e type="operand">theta</e>
+          <e type="operand">15</e>
+          <e type="operand" style="unit">°</e>
+          <e type="operator" args="2">*</e>
+          <e type="operator" args="2">/</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region>
+      <math>
+        <input>
+          <e type="operand">mixed</e>
+          <e type="operand">theta</e>
+          <e type="operand">pi</e>
+          <e type="operand">6</e>
+          <e type="operator" args="2">/</e>
+          <e type="operator" args="2">+</e>
+          <e type="function" args="1">sin</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+  </regions>
+</worksheet>

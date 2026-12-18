@@ -824,19 +824,26 @@ end;
 procedure TCalcForm.PasteImageClick(Sender:TObject);
 begin PasteImage end;
 procedure TCalcForm.PasteImage(Picture:TPicture);
-var D:TImageSizeDialog; Ref:TImageReference;
+var D:TImageSizeDialog; Ref:TImageReference; Captured:TPicture;
 begin
  if CurrentFile='' then begin MessageDlg('Create or open a .calc document before pasting an image.',mtInformation,[mbOK],0); Exit end;
+ Captured:=TPicture.Create;
  try
+ try
+ // Snapshot before showing a modal dialog or changing clipboard ownership/focus.
+ if Picture=nil then ReadClipboardImage(Captured) else Captured.Assign(Picture);
+ if (Captured.Graphic=nil) or Captured.Graphic.Empty then
+  raise Exception.Create('The clipboard image could not be read.');
  Ref:=Default(TImageReference); Ref.Target:=SuggestedImageName; Ref.Width:='85%'; Ref.Alignment:='center';
  D:=TImageSizeDialog.Create(Self);
  try
   D.LoadImage(ExtractFilePath(CurrentFile),Ref,True);
   if D.ShowModal<>mrOK then Exit;
-  SaveClipboardImage(ExtractFilePath(CurrentFile),Picture,D.Target);
+  SaveClipboardImage(ExtractFilePath(CurrentFile),Captured,D.Target);
   Editor.SelText:=D.Reference; Browser.Refresh; Editor.SetFocus;
  finally D.Free end;
  except on E:Exception do MessageDlg('Could not paste image: '+E.Message,mtError,[mbOK],0) end;
+ finally Captured.Free end;
 end;
 procedure TCalcForm.FileActionRequested(Sender:TObject; const Path,ActionName:string);
 var Row,Opening:Integer; Hidden:Boolean; FileNameText,NewPath,OldRelative,NewRelative,UpdatedSource,Kind,Reference,Prompt,OldPrefix,NewPrefix:string; ImportDialog:TImportFileDialog; Confirmation,DlgComponentNo:Integer; ConfirmationDialog:TForm; IsCalculation,IsCurrent,IsFolder,DocumentMoved:Boolean;
@@ -977,9 +984,9 @@ begin
  except on E:Exception do MessageDlg('Could not update document options: '+E.Message,mtError,[mbOK],0) end;
 end;
 procedure TCalcForm.HelpClick(Sender:TObject);
-var PDF:string;
+var Manual:string;
 begin
- try PDF:=TutorialFileName; if not OpenDocument(PDF) then MessageDlg('Could not open the tutorial. Open this PDF with your PDF viewer: '+PDF,mtInformation,[mbOK],0)
+ try Manual:=TutorialFileName('',LanguageCodes[UILanguage]); if not OpenDocument(Manual) then MessageDlg('Could not open the manual. Open this HTML file in your browser: '+Manual,mtInformation,[mbOK],0)
  except on E:Exception do MessageDlg(E.Message,mtError,[mbOK],0) end;
 end;
 procedure TCalcForm.AboutClick(Sender:TObject);

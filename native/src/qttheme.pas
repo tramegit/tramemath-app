@@ -2,8 +2,12 @@ unit QtTheme;
 {$mode objfpc}{$H+}
 interface
 procedure ApplyPalette(Dark:Boolean);
+function ThemeLinkColor:LongInt;
 implementation
 uses Qt5;
+var DarkActive:Boolean=False;
+function ThemeLinkColor:LongInt;
+begin if DarkActive then Result:=$FFC885 else Result:=$A56D24 end;
 procedure ApplyPalette(Dark:Boolean);
 var P:QPaletteH; C:TQColor; Style:WideString;
  procedure SetRole(Role:QPaletteColorRole; RGB:Cardinal);
@@ -25,12 +29,12 @@ var P:QPaletteH; C:TQColor; Style:WideString;
   QPalette_setColor(P,QPaletteDisabled,QPaletteButtonText,@C);
  end;
 begin
- Style:='Fusion'; QApplication_setStyle(@Style);
+ DarkActive:=Dark; Style:='Fusion'; QApplication_setStyle(@Style);
  P:=QPalette_Create();
  try
   if Dark then begin
    Colors($252B33,$303843,$191E25,$E6EDF4,$8C99A7,$286799);
-   SetRole(QPaletteLink,$85C8FF); SetRole(QPaletteLight,$485562);
+   SetRole(QPaletteLink,$85C8FF); SetRole(QPaletteLinkVisited,$C5A8ED); SetRole(QPaletteLight,$485562);
    SetRole(QPaletteMid,$414D59); SetRole(QPaletteDark,$161B20);
    SetRole(QPaletteShadow,$101419);
   end else Colors($F3F5F7,$F3F5F7,$FFFFFF,$192B3D,$687682,$246DA5);

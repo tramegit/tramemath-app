@@ -1,0 +1,7 @@
+% Shared inputs for 24-complete-report.calc
+>> hidden
+span = 6 % m % Beam span
+load = 12 % kN/m % Uniform load
+elasticity = 200 % GPa % Elastic modulus
+inertia = 8e-5 % m^4 % Second moment of area
+<<

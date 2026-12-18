@@ -1,0 +1,10 @@
+# From an anonymous function to a polar curve
+The Plot Editor can reuse functions defined in the worksheet.
+>>
+radius = @(t) 1+0.4*cos(3*t) % Three-lobed polar curve
+figure;
+polar(radius,[0 2*pi]);
+grid on;
+title("Polar function: r = 1 + 0.4 cos(3t)");
+plotsize(155,115);
+<<

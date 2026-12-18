@@ -12,9 +12,24 @@ document.querySelectorAll('.zoomable').forEach(button=>button.addEventListener('
 document.querySelector('#lightbox-close').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
 dialog.addEventListener('close',()=>lastTrigger?.focus());
-const pages=['assets/presentation.png','assets/presentation-2.png','assets/presentation-3.png','assets/presentation-calculations.png','assets/presentation-5.png','assets/presentation-6.png'];
+const pages=['/fm/assets/presentation.png','/fm/assets/presentation-2.png','/fm/assets/presentation-3.png','/fm/assets/presentation-calculations.png','/fm/assets/presentation-5.png','/fm/assets/presentation-6.png'];
 let page=0;
-function showPage(){const image=document.querySelector('#presentation-image'),button=document.querySelector('#presentation-view');image.src=pages[page];image.alt='Actual engineering report, page '+(page+1)+' of '+pages.length;button.dataset.image=pages[page];button.dataset.caption='Engineering report produced with TRAME Math · page '+(page+1)+' / '+pages.length;document.querySelector('#presentation-label').textContent='Example report · '+(page+1)+' / '+pages.length;document.querySelector('#presentation-prev').disabled=page===0;document.querySelector('#presentation-next').disabled=page===pages.length-1}
+const reportLabel=document.querySelector('#presentation-label');
+function pageMessage(template,current,total){
+ return template.replace('{page}',String(current)).replace('{total}',String(total));
+}
+function showPage(){
+ const image=document.querySelector('#presentation-image');
+ const button=document.querySelector('#presentation-view');
+ const position=(page+1)+' / '+pages.length;
+ image.src=pages[page];
+ image.alt=pageMessage(reportLabel.dataset.image,page+1,pages.length);
+ button.dataset.image=pages[page];
+ button.dataset.caption=reportLabel.dataset.caption+' · '+position;
+ reportLabel.textContent=reportLabel.dataset.label+' · '+position;
+ document.querySelector('#presentation-prev').disabled=page===0;
+ document.querySelector('#presentation-next').disabled=page===pages.length-1;
+}
 document.querySelector('#presentation-prev').addEventListener('click',()=>{if(page>0){page--;showPage()}});
 document.querySelector('#presentation-next').addEventListener('click',()=>{if(page<pages.length-1){page++;showPage()}});showPage();
 
@@ -22,7 +37,6 @@ document.querySelector('#presentation-next').addEventListener('click',()=>{if(pa
 const showcase=document.querySelector('.showcase');
 const featureSlides=[...showcase.querySelectorAll('.showcase-slide')];
 const featureChoices=[...showcase.querySelectorAll('.showcase-dots button')];
-const featureCopy=[["Readable calculations", "Named functions, physical units, descriptions and numerical substitutions in one report."], ["Matrix engineering analysis", "Finite-element column buckling with discrete lateral restraints and a calculated mode shape."], ["Numerical integration", "Simpson’s rule and its integration area, with the source editor in dark mode."], ["Editable Office reports", "A DOCX report open in LibreOffice beside the original PDF preview."], ["Physical units and checks", "Unit-aware beam equations, numerical substitutions and a serviceability condition."], ["Vectors, matrices and selection", "MATLAB/Octave-style slicing and logical indexing, retaining physical units."], ["Functions and polar curves", "An anonymous function produces a three-lobed polar curve in the document."], ["Tables and parallel calculations", "Inline calculations inside a Markdown table and side-by-side results."], ["Polynomial fitting and roots", "Fit observations, inspect the residual, find roots and compare the fitted curve."]];
 const playback=document.querySelector('#showcase-play');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let featureIndex=0,playing=!reducedMotion.matches,featureTimer=null;
@@ -30,17 +44,17 @@ function scheduleFeature(){
  clearInterval(featureTimer);
  if(playing&&!document.hidden&&!showcase.matches(':hover')&&!showcase.contains(document.activeElement)&&!dialog.open)
   featureTimer=setInterval(()=>showFeature(featureIndex+1,false),6500);
- playback.textContent=playing?'Pause':'Play';
+ playback.textContent=playing?playback.dataset.pause:playback.dataset.play;
  playback.setAttribute('aria-pressed',String(playing));
- playback.setAttribute('aria-label',playing?'Pause slideshow':'Play slideshow');
+ playback.setAttribute('aria-label',playing?playback.dataset.pauseLabel:playback.dataset.playLabel);
 }
 function showFeature(index,announce=true){
  featureIndex=(index+featureSlides.length)%featureSlides.length;
  featureSlides.forEach((slide,i)=>slide.hidden=i!==featureIndex);
  featureChoices.forEach((button,i)=>button.setAttribute('aria-current',String(i===featureIndex)));
- document.querySelector('#showcase-title').textContent=featureCopy[featureIndex][0];
- document.querySelector('#showcase-description').textContent=featureCopy[featureIndex][1];
- if(announce)document.querySelector('#showcase-status').textContent='Image '+(featureIndex+1)+' of '+featureSlides.length+': '+featureCopy[featureIndex][0];
+ document.querySelector('#showcase-title').textContent=featureSlides[featureIndex].dataset.title;
+ document.querySelector('#showcase-description').textContent=featureSlides[featureIndex].dataset.description;
+ if(announce)document.querySelector('#showcase-status').textContent=pageMessage(playback.dataset.imageStatus,featureIndex+1,featureSlides.length)+': '+featureSlides[featureIndex].dataset.title;
  scheduleFeature();
 }
 featureChoices.forEach((button,i)=>button.addEventListener('click',()=>showFeature(i)));

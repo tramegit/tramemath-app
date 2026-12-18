@@ -1,5 +1,5 @@
 Name:           tramemath
-Version:        0.9.0
+Version:        0.9.1
 Release:        1
 Summary:        Offline engineering calculation worksheets and technical reports
 License:        MIT AND LGPL-2.1-or-later AND GPL-2.0-or-later AND Apache-2.0

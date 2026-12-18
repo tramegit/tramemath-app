@@ -1,0 +1,31 @@
+---
+title: "Create and edit plot data"
+---
+
+**Goal:** Manage unit-aware vectors, matrices, sequences and functions from Plot Editor.
+
+**Do this:** Select loads > Edit Definition > Save Changes; or New Data > Create Data; then Apply in Plot Editor.
+
+**Starting result / behaviour:** Data edits are staged before Apply. Matrix orientation, marker sizes, fill opacity and bins/levels follow the selected plot type.
+
+@line
+
+# Data with physical units
+>> hidden
+stations = [0 1 2 3] % m % Measurement stations;
+loads = [10 12; 16 18; 14 15; 20 24] % kN % Two load cases;
+<<
+# Compare load cases
+>>
+figure;
+plot(stations,loads,"-o","linewidth",2);
+xunit("m");
+yunit("kN");
+xlabel("Station");
+ylabel("Load");
+grid on;
+legend("Case A","Case B");
+title("Editable worksheet data");
+plotsize(160,80);
+<<
+Select loads in Worksheet Data to inspect its matrix. Edit Definition opens Save Changes. New Data offers a vector/matrix grid, linspace sequence or anonymous function. Create Data and Save Changes stage source edits; Apply in Plot Editor saves them into the worksheet.

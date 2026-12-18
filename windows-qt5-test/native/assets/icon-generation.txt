@@ -1,0 +1,12 @@
+Tool: built-in image_gen (reference-based edit).
+Reference: user-provided TrameTools logo, trametools.png.
+The user approved this icon for the application.
+PNG master copied unchanged from the generated image. ICO contains format-converted/resized copies.
+
+Final prompt:
+Use case: logo-brand, reference-based adaptation.
+Asset type: final square Linux desktop application icon for TrameMath, a native mathematical engineering worksheet application.
+Input image 1 is the edit target and brand reference: the supplied TrameTools logo. Preserve its recognizable identity: chamfered octagonal square silhouette, deep petrol/navy blue background with the restrained brighter blue upper-left gradient, white geometric spherical grid motif, and restrained red lower-right extrusion accents.
+Adapt the center for mathematics: form one large, unmistakable, beautifully balanced white Greek capital sigma Σ as the main central symbol, with a modest red lower-right edge/shadow matching the reference's red accents. Replace the crowded central white grid cells with this clean bold sigma. Retain a simplified arc/ring of separated white chamfered geometric cells around it, evoking the original globe grid, without crossing or obscuring the sigma. Leave generous petrol blue negative space between the sigma and outer segments. Central sigma must dominate and remain legible at 32–48 pixels. Respect the original blue/white/red palette and angular geometric character.
+Composition: centered frontal orthographic icon, strong silhouette, precise crisp edges, polished flat/vector-like graphic, nearly fills square canvas with a small safe margin. The octagonal corners must be cut like the reference, with genuine alpha transparency outside the icon silhouette. Keep all interior blue opaque.
+No words, no lettering other than the sigma, no small formulas, no additional badge, no border around the canvas, no photorealistic materials, no dramatic 3D perspective, no glow, no mockup, no contact sheet. Deliver one final high-resolution square icon.

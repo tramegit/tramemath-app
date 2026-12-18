@@ -1,0 +1,1515 @@
+<!doctype html><html lang="pt" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TRAME Math — Manual do usuário</title><link rel="icon" href="../logo.png"><link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../manual.css"><script defer src="../manual.js"></script></head><body><header class="site-header"><div class="wrap nav-row"><a class="brand" href="#top"><img src="../logo.png" width="40" height="40" alt="">TRAME <b>Math</b></a><div class="manual-nav"><a href="#start">Primeiros passos</a><a href="#lessons">Lições</a><span><a href="../pt/index.html" lang="pt" aria-current=page>PT</a> <a href="../index.html" lang="en" >EN</a> <a href="../es/index.html" lang="es" >ES</a></span><button class="theme-toggle" id="mode">Claro / escuro</button></div></div></header><main id="top" class="wrap manual-main"><p class="eyebrow">TRAME Math · 0.9.1</p><h1>Manual do usuário</h1><p class="lead">Aprenda com exemplos executáveis</p><p>Abra uma folha de cálculo no TRAME Math, edite o código, renderize e confira o resultado. O motor local em Pascal implementa um subconjunto do Octave; valide os resultados de engenharia independentemente. Todos os exemplos e imagens funcionam offline.</p><section id="start"><h2>Primeiros passos</h2><p>Abra uma pasta gravável em Folders; crie ou abra um arquivo .calc. Escreva Markdown fora de &gt;&gt; e &lt;&lt; e cálculos dentro desses delimitadores. Use Render (Ctrl+Enter), Save (Ctrl+S) e Export. Help (F1) abre este manual.</p><pre><code>&gt;&gt;
+length = 4 % m % Length
+width = 3 % m % Width
+area = length*width % m^2 %
+&lt;&lt;</code></pre><h2>A interface</h2><figure><img src="../screenshots/qt5-dark.png" alt="TRAME Math · Qt5 Dark"><figcaption>TRAME Math · Qt5</figcaption></figure><h2>Referência</h2><p>Substitution: mostra substituições numéricas. Dark mode: tema do programa. Dark page: inverte apenas a prévia. Side panel: gerenciadores de arquivos e funções. Options &gt; System: idioma e atalhos. Autocomplete insere com Tab. @include fora dos blocos de cálculo; @summary, @symbology, @decimals, @sub e @nosub controlam a apresentação. Edite largura (10–500%), descrição e alinhamento em Image. Importe e exporte .m para scripts Octave compatíveis.</p><p><a href="../examples/15-smath-source.sm" download>SMath (.sm)</a> · <a href="../examples/beam.svg" download>beam.svg</a></p></section><section id="lessons"><h2>Lições (34)</h2><ol class="manual-index"><li><a href="#lesson-1">Primeiro cálculo</a></li><li><a href="#lesson-2">Dados compartilhados e estrutura do documento</a></li><li><a href="#lesson-3">Unidades físicas e símbolos</a></li><li><a href="#lesson-4">Funções, mínimos, máximos e médias</a></li><li><a href="#lesson-5">Aritmética matricial</a></li><li><a href="#lesson-6">Índices e fatias</a></li><li><a href="#lesson-7">Seleção lógica</a></li><li><a href="#lesson-8">Condições e laços</a></li><li><a href="#lesson-9">Funções nomeadas e anônimas</a></li><li><a href="#lesson-10">Primeiro gráfico 2D</a></li><li><a href="#lesson-11">Imagens e links</a></li><li><a href="#lesson-12">Uma memória de cálculo de engenharia</a></li><li><a href="#lesson-13">Referência de funções por exemplos</a></li><li><a href="#lesson-14">Precisão e fluxo das páginas</a></li><li><a href="#lesson-15">Importação do SMath</a></li><li><a href="#lesson-16">Fluxo de texto e sistemas de unidades</a></li><li><a href="#lesson-17">Capas, clientes e sumário</a></li><li><a href="#lesson-18">Cálculos ocultos e tamanhos matemáticos</a></li><li><a href="#lesson-19">Tabelas e conteúdo paralelo</a></li><li><a href="#lesson-20">Biblioteca de funções reutilizáveis</a></li><li><a href="#lesson-21">Perfis de aparência</a></li><li><a href="#lesson-22">Vetores extensos</a></li><li><a href="#lesson-23">Matrizes extensas</a></li><li><a href="#lesson-24">Relatório do início ao fim</a></li><li><a href="#lesson-25">Páginas largas e paisagem</a></li><li><a href="#lesson-26">PDF, DOCX e ODT</a></li><li><a href="#lesson-27">Editor de gráficos: da fonte ao gráfico</a></li><li><a href="#lesson-28">Criar e editar dados</a></li><li><a href="#lesson-29">Integração e raízes</a></li><li><a href="#lesson-30">Modelos polinomiais</a></li><li><a href="#lesson-31">Estudo matricial de engenharia</a></li><li><a href="#lesson-32">Portabilidade e recuperação de erros</a></li><li><a href="#lesson-33">PDF em formato de apresentação</a></li><li><a href="#lesson-34">Registro técnico reutilizável</a></li></ol><article id="lesson-1" class="manual-lesson"><h3>01. Primeiro cálculo</h3><p>Altere length de 4 para 5; a área passa de 12 para 15 m².</p><a class="button outline" href="../examples/01-first-worksheet.calc" download>Baixar arquivo de cálculo · 01-first-worksheet.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: First worksheet
+subtitle: A calculation you can inspect and share
+author: TRAME Math user
+date: 2026-12-01
+---
+
+**Goal:** Define quantities, calculate an area and keep a result inside a sentence.
+
+**Do this:** Open this file; change length from 4 to 5; wait for the preview; Save.
+
+**Starting result / behaviour:** The starting area is 12 m^2. After the change it is 15 m^2.
+
+@line
+
+@summary
+
+# Inputs
+&gt;&gt;
+length = 4 % m % Room length
+width = 3 % m % Room width
+&lt;&lt;
+
+# Results
+&gt;&gt;
+area = length*width % m^2 % Floor area
+&lt;&lt;
+
+The area of the room is &gt;&gt; area % m^2 % &lt;&lt;.
+</code></pre></details></article><article id="lesson-2" class="manual-lesson"><h3>02. Dados compartilhados e estrutura do documento</h3><p>Edite data.calc; renderize o documento principal e confira os dados incluídos.</p><a class="button outline" href="../examples/02-documents-and-includes.calc" download>Baixar arquivo de cálculo · 02-documents-and-includes.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: Documents and shared inputs
+subtitle: Markdown, metadata and includes
+author: TRAME Math user
+---
+
+**Goal:** Build a numbered report and reuse a neighbouring worksheet.
+
+**Do this:** Open data.calc beside this file, change an input, save it, then render this file.
+
+**Starting result / behaviour:** Included text appears where it is included; its variables are available afterwards.
+
+@line
+
+@summary
+
+# Shared data
+@include &quot;data.calc&quot;
+
+## Document content
+This paragraph has **bold**, *italic* and `inline code`.
+
+- First item
+- Second item
+
+1. First step
+2. Second step
+
+[Reference link](https://example.org)
+
+![Simply supported beam](beam.svg){width=65%}
+
+### Calculation
+&gt;&gt;
+M_max = load*span^2/8 % kN*m % Maximum bending moment
+&lt;&lt;
+
+#### Level four
+##### Level five
+###### Level six
+All six heading levels are accepted and numbered.
+</code></pre></details></article><article id="lesson-3" class="manual-lesson"><h3>03. Unidades físicas e símbolos</h3><p>Compare 100cm com a anotação de unidade; dimensões incompatíveis geram erro.</p><a class="button outline" href="../examples/03-units-and-symbols.calc" download>Baixar arquivo de cálculo · 03-units-and-symbols.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Physical units and symbols&quot;
+---
+
+**Goal:** Calculate with dimensions and render subscripts and Greek names.
+
+**Do this:** Compare a unit literal such as 100cm with a two-separator unit annotation.
+
+**Starting result / behaviour:** Compatible units convert; incompatible dimensions produce a visible diagnostic.
+
+@line
+
+# Units, descriptions and mathematical notation
+&gt;&gt;
+a = 200 % Bags of flour
+L = 4 % m % Reference length
+d = 30 % cm % Effective depth
+k = 1.6 - d/100cm % Dimensionless factor
+A_min = 200 % cm^2 % Minimum area
+F_1 = 100 % kN % Applied force
+sigma_adm = F_1/A_min % MPa % Stress
+Delta = 2 % mm % Length change
+epsilon = Delta/L % Strain
+alpha = 0.3 % Radian angle
+theta = 30 % Angle in decimal degrees
+F_theta = F_1*cosd(theta) % kN % Force component
+F_1 % N % Same force displayed in newtons
+&lt;&lt;
+</code></pre></details></article><article id="lesson-4" class="manual-lesson"><h3>04. Funções, mínimos, máximos e médias</h3><p>Altere as resistências e compare min, max, sum e mean.</p><a class="button outline" href="../examples/04-functions-and-reductions.calc" download>Baixar arquivo de cálculo · 04-functions-and-reductions.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Functions, min, max, sum and mean&quot;
+---
+
+**Goal:** Use scalar functions and reduce vectors without losing their units.
+
+**Do this:** Change resistances and compare min, max, sum and mean.
+
+**Starting result / behaviour:** For [100 80] kN, the minimum is 80 kN, total 180 kN and mean 90 kN.
+
+@line
+
+# Scalar functions
+&gt;&gt;
+root = sqrt(4m^2) % m % Square root with units
+positive = abs(-2m) % m % Absolute value
+exponential = exp(1)
+natural_log = log(exp(2))
+decimal_log = log10(100)
+floor_value = floor(2.7)
+ceiling_value = ceil(2.2)
+rounded = round(2.6)
+radian_sine = sin(pi/6)
+degree_sine = sind(30)
+degree_angle = atan2d(1m,1m)
+converted_angle = rad2deg(pi/4)
+&lt;&lt;
+
+# Vector reductions
+&gt;&gt;
+Vrd1 = 100 % kN % First resistance
+Vrd2 = 80 % kN % Second resistance
+resistances = [Vrd1 Vrd2]
+Vrd = min(Vrd1,Vrd2) % kN % Governing resistance
+largest = max(resistances) % kN % Largest resistance
+total = sum(resistances) % kN % Sum
+average = mean(resistances) % kN % Arithmetic mean
+empty = [] % kN % Typed empty vector
+empty_total = sum(empty) % kN % Empty sum retains its unit
+&lt;&lt;
+</code></pre></details></article><article id="lesson-5" class="manual-lesson"><h3>05. Aritmética matricial</h3><p>Experimente * versus .*; preserve as dimensões das matrizes.</p><a class="button outline" href="../examples/05-vectors-and-matrices.calc" download>Baixar arquivo de cálculo · 05-vectors-and-matrices.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Array arithmetic&quot;
+---
+
+**Goal:** Create vectors with spaces and matrices with semicolon-separated rows.
+
+**Do this:** Compare matrix multiplication with element-wise multiplication; edit an input cell.
+
+**Starting result / behaviour:** The report shows the calculation and resulting array with its dimensions.
+
+@line
+
+# Vectors and matrix arithmetic
+&gt;&gt;
+loads = [10 20 30] % kN % Row vector
+arms = [2,3,4] % m % Lever arms
+moments = loads.*arms % kN*m % Element-wise products
+column = loads&#x27; % kN % Column vector
+A = [2 1;1 3] % Coefficient matrix
+rhs = [8;13] % kN % Right-hand side
+solution = A\rhs % kN % Solve a square system
+matrix_product = A*A
+matrix_power = A^2
+element_power = A.^2
+scaled = A/2
+right_division = [4 8]/[2 0;0 4]
+element_division = A./2
+left_element_division = 2.\A
+identity = A*inv(A)
+transposed = transpose(A)
+shape = size(A)
+row_count = size(A,1)
+column_count = size(A,2)
+longest_dimension = length(A)
+number_of_elements = numel(A)
+positions = 0m:20cm:1m % m % Dimensional range
+samples = linspace(0,1,5)
+&lt;&lt;
+</code></pre></details></article><article id="lesson-6" class="manual-lesson"><h3>06. Índices e fatias</h3><p>Use índices a partir de 1, dois-pontos e fatias.</p><a class="button outline" href="../examples/06-indexing-and-slicing.calc" download>Baixar arquivo de cálculo · 06-indexing-and-slicing.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Indices and slices&quot;
+---
+
+**Goal:** Read and assign array elements using one-based indices.
+
+**Do this:** Try v(2:5), A(:,1), A(1,:) and an end-based slice.
+
+**Starting result / behaviour:** Selections keep physical units; indexed assignment updates the selected elements.
+
+@line
+
+&gt;&gt;
+v = [10 20 30 40 50 60] % kN % Loads
+A = [1 2 3;4 5 6;7 8 9] % m % Length matrix
+second = v(2) % kN % Indices start at one
+window = v(2:5) % kN % Consecutive entries
+alternating = v(1:2:end) % kN % Every second entry
+reversed = v(end:-1:1) % kN % Descending range
+first_column = A(:,1) % m % Column selection
+first_row = A(1,:) % m % Row selection
+block = A(1:2,2:end) % m % Submatrix
+linear = A(2:5) % m % Column-major linear order
+flattened = A(:) % m % All entries as a column
+chosen = A([3 1],[2 1]) % m % Explicit index vectors
+copy = A;
+copy(:,1) = [10;20;30] % cm % Replace a column
+copy(1,:) = 0 % m % Scalar broadcast assignment
+result = copy % m % The original A remains unchanged
+&lt;&lt;
+</code></pre></details></article><article id="lesson-7" class="manual-lesson"><h3>07. Seleção lógica</h3><p>Selecione os elementos com uma condição lógica.</p><a class="button outline" href="../examples/07-logical-masks.calc" download>Baixar arquivo de cálculo · 07-logical-masks.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Logical selection&quot;
+---
+
+**Goal:** Select values by a dimensional comparison.
+
+**Do this:** Change a threshold in v(v &gt; 0) or A(A &gt; 10kN).
+
+**Starting result / behaviour:** Only matching elements are returned; incompatible threshold units are rejected.
+
+@line
+
+&gt;&gt;
+v = [-5 0 2 8 -1] % kN % Loads
+A = [5 20 10;30 0 40] % kN % Matrix of loads
+positive = v(v&gt;0) % kN % Positive entries
+selected = A(A&gt;10kN) % kN % Column-major selection
+mask = (v&gt;0)&amp;(v&lt;5kN) % Combined mask
+between = v(mask) % kN % Loads between zero and 5 kN
+outside = v((v&lt;0)|(v&gt;=8kN)) % kN % Either condition
+nonpositive = v(~(v&gt;0)) % kN % Logical negation
+count = sum(v&gt;0) % Number of positive loads
+fraction = mean(v&gt;0) % Fraction of positive loads
+explicit_mask = logical([0 0 1 1 0])
+chosen = v(explicit_mask) % kN % Numeric-to-logical conversion
+columns = A(:,[false true true]) % kN % Column mask
+copy = A;
+copy(copy&gt;=10kN) = 0 % kN % Update selected entries
+if any(v&gt;0)
+  disp(&quot;Positive loads found&quot;)
+endif
+all_positive = all(v&gt;0)
+&lt;&lt;
+</code></pre></details></article><article id="lesson-8" class="manual-lesson"><h3>08. Condições e laços</h3><p>Altere a condição e o limite do laço.</p><a class="button outline" href="../examples/08-programming.calc" download>Baixar arquivo de cálculo · 08-programming.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Conditions and loops&quot;
+---
+
+**Goal:** Use if/elseif/else, for and while in calculation blocks.
+
+**Do this:** Change a limit and follow the alternative branch; keep loop counters dimensionless.
+
+**Starting result / behaviour:** Statements execute in order, and semicolons suppress report output.
+
+@line
+
+# Conditions and loops
+&gt;&gt;
+force = 20 % kN % Applied force
+if force &gt; 15kN
+  disp(&quot;High load&quot;)
+elseif force == 15kN
+  disp(&quot;Threshold load&quot;)
+else
+  disp(&quot;Low load&quot;)
+endif
+
+total = 0;
+for index = 1:5
+  if index == 2
+    continue
+  endif
+  total = total + index;
+endfor
+disp(total)
+
+counter = 0;
+while counter &lt; 10
+  counter = counter + 1;
+  if counter == 3
+    break
+  endif
+endwhile
+disp(counter)
+
+sample_count = 0;
+for position = 0m:50cm:2m
+  sample_count = sample_count + 1;
+endfor
+disp(sample_count)
+&lt;&lt;
+</code></pre></details></article><article id="lesson-9" class="manual-lesson"><h3>09. Funções nomeadas e anônimas</h3><p>Edite uma função e teste sua chamada.</p><a class="button outline" href="../examples/09-user-functions.calc" download>Baixar arquivo de cálculo · 09-user-functions.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Named and anonymous functions&quot;
+---
+
+**Goal:** Pass quantities to functions and inspect captured values.
+
+**Do this:** Change factor after defining f_1 and compare it with redefining the function.
+
+**Starting result / behaviour:** Anonymous functions retain their captured context; named functions accept unit-bearing arguments.
+
+@line
+
+&gt;&gt;
+function result = rectangle_area(base,height)
+  result = base*height;
+endfunction
+
+function result = clamp_positive(value)
+  if value &lt; 0
+    result = 0;
+    return
+  endif
+  result = value;
+endfunction
+
+area = rectangle_area(2m,3m) % m^2 % Arguments carry units
+clamped = clamp_positive(-5kN) % kN % Neutral zero
+factor = 2;
+f_1 = @(x) factor*sin(x) + 0.1*x^2 % Anonymous expression
+factor = 10;
+value = f_1(1) % Captured factor remains two
+samples = f_1(linspace(0,2,5))
+force_function = @(x) x*2 % kN % Unit-bearing output
+computed = force_function(3) % kN % Result with units
+filter = @(data) data(data&gt;0) % Whole-array selection
+positive = filter([-2 0 3]*kN) % kN % Filter result
+&lt;&lt;
+</code></pre></details></article><article id="lesson-10" class="manual-lesson"><h3>10. Primeiro gráfico 2D</h3><p>Altere a função e os limites de plotagem.</p><a class="button outline" href="../examples/10-plotting.calc" download>Baixar arquivo de cálculo · 10-plotting.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;A first 2D plot&quot;
+---
+
+**Goal:** Plot a function and overlay a reference line.
+
+**Do this:** Place the cursor on a plot and choose Plot Editor; change the title and Apply.
+
+**Starting result / behaviour:** The preview changes first; Apply updates the .calc source as one undoable action.
+
+@line
+
+# Plot a function
+&gt;&gt;
+f_1 = @(x) sin(x) + 0.1*x^2 % Smooth curve
+plot(f_1,[-5 5],&quot;b-&quot;,&quot;linewidth&quot;,2);
+grid on;
+line(&quot;xdata&quot;,[0 0],&quot;ydata&quot;,[-1 4],&quot;color&quot;,&quot;red&quot;,&quot;linestyle&quot;,&quot;--&quot;,&quot;linewidth&quot;,1);
+title(&quot;Function with reference line&quot;);
+xlabel(&quot;x&quot;);
+ylabel(&quot;f(x)&quot;);
+&lt;&lt;
+
+# Multiple series
+&gt;&gt;
+x = linspace(0,6,121);
+y = sin(x);
+z = cos(x);
+plot(x,y,&quot;color&quot;,&quot;blue&quot;,&quot;linewidth&quot;,1.5);
+hold on;
+plot(x,z,&quot;color&quot;,&quot;green&quot;,&quot;linestyle&quot;,&quot;:&quot;,&quot;linewidth&quot;,2);
+hold off;
+grid on;
+title(&quot;Sine and cosine&quot;);
+xlabel(&quot;Angle [ rad ]&quot;);
+ylabel(&quot;Value&quot;);
+&lt;&lt;
+</code></pre></details></article><article id="lesson-11" class="manual-lesson"><h3>11. Imagens e links</h3><p>Insira uma imagem da área de transferência, largura e alinhamento.</p><a class="button outline" href="../examples/11-images-and-links.calc" download>Baixar arquivo de cálculo · 11-images-and-links.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Illustrations and links&quot;
+---
+
+**Goal:** Place proportional images and clickable references in a report.
+
+**Do this:** Use Paste Image, accept or rename its filename, then use Image Size.
+
+**Starting result / behaviour:** The image is stored beside the worksheet; its caption and aspect ratio are preserved.
+
+@line
+
+# Images and references
+A diagram with a proportional width:
+
+![Beam diagram](beam.svg){width=65%}
+
+The same diagram with a physical width:
+
+![Beam detail](beam.svg){width=80mm}
+
+[Reference link](https://example.org)
+
+Click Paste Image to save a clipboard image as a local PNG and insert it at the cursor. Click Image Size with the cursor in a reference to change its width. The image aspect ratio is preserved.
+</code></pre></details></article><article id="lesson-12" class="manual-lesson"><h3>12. Uma memória de cálculo de engenharia</h3><p>Altere os dados da viga e confira as equações e resultados.</p><a class="button outline" href="../examples/12-beam-study.calc" download>Baixar arquivo de cálculo · 12-beam-study.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: Beam serviceability study
+subtitle: Calculation, decision and moment diagram
+author: TRAME Math tutorial
+---
+
+**Goal:** Connect assumptions, units, checks and a diagram in one worksheet.
+
+**Do this:** Change the span or load and inspect the moment, deflection and plotted curve.
+
+**Starting result / behaviour:** Each displayed result comes from the same source inputs.
+
+@line
+
+@summary
+
+# Inputs
+&gt;&gt;
+L = 6 % m % Beam span
+q = 12 % kN/m % Uniform load
+E = 200 % GPa % Young modulus
+I = 8e-5 % m^4 % Second moment of area
+&lt;&lt;
+
+# Results
+&gt;&gt;
+M_max = q*L^2/8 % kN*m % Maximum bending moment
+Flecha = 5*q*L^4/(384*E*I) % mm % Maximum displacement
+Limite = L/250 % mm % Serviceability limit
+if Flecha &lt; Limite
+  disp(&quot;OK: displacement is below the limit&quot;)
+else
+  disp(&quot;Review: displacement exceeds the limit&quot;)
+endif
+&lt;&lt;
+
+# Moment diagram
+&gt;&gt;
+moment = @(z) q*z*(L-z)/2 % kN*m % Moment function
+positions = linspace(0m,L,121) % m % Positions;
+values = moment(positions) % kN*m % Moments;
+V0 = L/2 % m % Position of maximum moment
+Mmin = 0 % kN*m % Minimum moment
+Mmax = max(values) % kN*m % Maximum moment
+plot(positions,values,&quot;color&quot;,&quot;blue&quot;,&quot;linewidth&quot;,2);
+grid on;
+line(&quot;xdata&quot;,[V0 V0],&quot;ydata&quot;,[Mmin Mmax],&quot;color&quot;,&quot;red&quot;,&quot;linewidth&quot;,1);
+title(&quot;Bending moment diagram&quot;);
+xlabel(&quot;Position [ m ]&quot;);
+ylabel(&quot;Moment [ kN.m ]&quot;);
+&lt;&lt;
+</code></pre></details></article><article id="lesson-13" class="manual-lesson"><h3>13. Referência de funções por exemplos</h3><p>Experimente as funções disponíveis no painel lateral.</p><a class="button outline" href="../examples/13-function-reference.calc" download>Baixar arquivo de cálculo · 13-function-reference.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Function reference by example&quot;
+---
+
+**Goal:** Find and try the implemented scalar functions.
+
+**Do this:** Use the Functions tree to insert a signature, then supply arguments.
+
+**Starting result / behaviour:** Degree functions use names such as sind and atan2d; sin uses radians.
+
+@line
+
+# Radian functions and inverses
+&gt;&gt;
+sin_value = sin(pi/6)
+cos_value = cos(pi/3)
+tan_value = tan(pi/4)
+cot_value = cot(pi/4)
+sec_value = sec(pi/3)
+csc_value = csc(pi/6)
+asin_value = asin(0.5)
+acos_value = acos(0.5)
+atan_value = atan(1)
+acot_value = acot(1)
+asec_value = asec(2)
+acsc_value = acsc(2)
+atan2_value = atan2(1m,1m)
+&lt;&lt;
+
+# Decimal-degree functions and inverses
+&gt;&gt;
+sind_value = sind(30)
+cosd_value = cosd(60)
+tand_value = tand(45)
+cotd_value = cotd(45)
+secd_value = secd(60)
+cscd_value = cscd(30)
+asind_value = asind(0.5)
+acosd_value = acosd(0.5)
+atand_value = atand(1)
+acotd_value = acotd(1)
+asecd_value = asecd(2)
+acscd_value = acscd(2)
+atan2d_value = atan2d(1m,1m)
+radians = deg2rad(45)
+degrees = rad2deg(pi/4)
+&lt;&lt;
+
+# Remaining scalar functions and logic
+&gt;&gt;
+ln_value = ln(exp(2))
+log_value = log(exp(2))
+safe_or = true || unknown_variable
+safe_and = false &amp;&amp; unknown_variable
+not_value = !false
+comparisons = [1&lt;2, 1&lt;=2, 2&gt;1, 2&gt;=1, 1==1, 1~=2, 1!=2]
+matrix_total = sum([1 2;3 4])
+matrix_mean = mean([1 2;3 4])
+&lt;&lt;
+</code></pre></details></article><article id="lesson-14" class="manual-lesson"><h3>14. Precisão e fluxo das páginas</h3><p>Use @decimals e @newpage; confira a prévia.</p><a class="button outline" href="../examples/14-layout-and-precision.calc" download>Baixar arquivo de cálculo · 14-layout-and-precision.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: Page layout and numerical precision
+subtitle: Display rounding does not change calculation values
+decimals: 4
+---
+
+**Goal:** Configure displayed decimals and control report spacing.
+
+**Do this:** Choose result decimals; compare @line, @newline, empty lines and @newpage.
+
+**Starting result / behaviour:** Precision changes display, not arithmetic. @newpage forces a new page.
+
+@line
+
+# First page
+&gt;&gt;
+third = 1/3 % Displayed with four decimal places
+restored = third*3 % Calculation still returns exactly one within floating-point precision
+load = 12.345678 % kN % Unit-aware result
+values = [1/3 2/3; 1 2] % Matrix formatting uses the same decimal setting
+&lt;&lt;
+
+@line
+
+The thin line above separates sections without ending the page.
+Select **Decimals** in the options bar to change the document setting.
+
+@newpage
+
+# Second page
+This section starts on a new page, even if there is unused space before it.
+
+&gt;&gt;
+load % N % Conversion is performed before display rounding
+f = @(x) x/3;
+result = f(2) % Anonymous functions keep full calculation precision
+&lt;&lt;
+
+@line
+
+Directives must occupy their own lines, outside calculation blocks.
+Set `decimals: auto` to restore the default numerical display.
+</code></pre></details></article><article id="lesson-15" class="manual-lesson"><h3>15. Importação do SMath</h3><p>Importe 15-smath-source.sm; graus explícitos viram números e sind/cosd/tand quando aplicável.</p><a class="button outline" href="../examples/15-smath-imported.calc" download>Baixar arquivo de cálculo · 15-smath-imported.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;15-smath-source&quot;
+subtitle: &quot;Imported from SMath: 15-smath-source.sm&quot;
+author: &quot;&quot;
+date: &quot;&quot;
+decimals: 3
+---
+
+**Goal:** Review a converted worksheet, its images and conditionals.
+
+**Do this:** Import the neighbouring 15-smath-source.sm into a writable folder and compare the result.
+
+**Starting result / behaviour:** Review conversion notes and source assumptions; the imported .calc remains editable.
+
+@line
+
+SMath import example: beam moment
+
+&gt;&gt;
+q = ((12*kN)/m) % (kN/m) % Uniform line load
+L = 6 % m % Beam span
+M_max = ((q*(L^2))/8) % (kN*m) % Maximum bending moment
+if (M_max&lt;=((100*kN)*m))
+  status = 1;
+else
+  status = 2;
+endif
+if status == 1
+  disp(&quot;Within the example limit&quot;)
+elseif status == 2
+  disp(&quot;Above the example limit&quot;)
+endif
+&lt;&lt;
+
+@line
+Imported from 15-smath-source.sm.
+- `M.max` -&gt; `M_max`
+Text-valued variables use numeric identifiers internally; their original messages are displayed with conditional disp commands.
+</code></pre></details></article><article id="lesson-16" class="manual-lesson"><h3>16. Fluxo de texto e sistemas de unidades</h3><p>Compare sistemas de unidades e textos.</p><a class="button outline" href="../examples/16-text-and-unit-systems.calc" download>Baixar arquivo de cálculo · 16-text-and-unit-systems.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: Text flow and engineering units
+decimals: 4
+---
+
+**Goal:** Keep inline mathematics in prose and convert between unit systems.
+
+**Do this:** Compare in, ft, kip and psi with metric, kgf and tf quantities.
+
+**Starting result / behaviour:** Source line breaks are retained; inline mathematics stays with the surrounding sentence.
+
+@line
+
+# Inline mathematics and source lines
+Before &gt;&gt; 2m*2m % m^2 % &lt;&lt; after.
+First source line.
+Second source line.
+Third source line with &gt;&gt; 12in % ft % &lt;&lt; inline.
+
+A blank source line starts a separate paragraph.
+A fraction &gt;&gt; 1/3 &lt;&lt; stays in this sentence and wraps naturally only when needed.
+
+# Imperial and US customary units
+&gt;&gt;
+span = 12 % ft % Span
+width = 8 % in % Width
+area = span*width % in^2 % Area
+force = 2 % kip % Applied force
+stress = force/area % psi % Stress
+stress % MPa % Stress in metric units
+weight_mass = 10 % lb % Mass, not force
+weight_force = weight_mass*9.80665m/s^2 % lbf % Force at standard gravity
+&lt;&lt;
+
+# Metric technical units
+&gt;&gt;
+metric_force = 2 % tf % Metric tonne-force
+metric_force % kN % Same force in SI
+pressure = 10 % kgf/cm^2 % Metric technical pressure
+pressure % MPa % Same pressure in SI
+technical_mass = 1 % utm % Technical mass unit (kgf*s^2/m)
+technical_mass % kg % Same mass in SI
+&lt;&lt;
+
+# Vectors and compound units
+&gt;&gt;
+loads = [1 2 3] % kip % Loads
+total = sum(loads) % kN % Sum converted to SI
+density = 150lb/ft^3 % kg/m^3 % Mass density
+moment = force*span % kip*ft % Moment
+&lt;&lt;
+
+`kg` and `lb` are mass; `kgf`, `tf`, `lbf` and `kip` are force.
+Use `tonne` for metric mass and `ton_us` / `ton_uk` for short / long ton mass.
+Use `*`, `/` and `^` to form compound units.
+</code></pre></details></article><article id="lesson-17" class="manual-lesson"><h3>17. Capas, clientes e sumário</h3><p>Preencha metadados, @cover e @summary.</p><a class="button outline" href="../examples/17-cover-and-contents.calc" download>Baixar arquivo de cálculo · 17-cover-and-contents.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Engineering calculation report&quot;
+subtitle: &quot;An editable cover in plain text&quot;
+author: &quot;Engineering team&quot;
+date: &quot;4 December 2026&quot;
+project: &quot;TRAME Math tutorial&quot;
+company: &quot;Example engineering office&quot;
+client: &quot;Example client - report demonstration&quot;
+revision: &quot;A&quot;
+language: en
+cover-image: &quot;tramemath-logo.png&quot;
+client-image: &quot;beam.svg&quot;
+---
+
+
+
+@cover
+
+**Goal:** Make a cover with company and client fields.
+
+**Do this:** Open Options &gt; Document; enable Cover page, select language and add logos.
+
+**Starting result / behaviour:** The default contents title follows en/pt/es; a custom @summary title stays unchanged.
+
+@line
+
+@summary Project contents
+
+# Design inputs
+&gt;&gt; 
+span = 6 % m % Beam span
+load = 12 % kN/m % Uniform load
+&lt;&lt;
+
+# Results
+&gt;&gt;
+moment = load*span^2/8 % kN*m % Maximum bending moment
+&lt;&lt;
+
+@line
+This cover also adapts to Landscape. Choose Options &gt; Document to change its fields and language.
+</code></pre></details></article><article id="lesson-18" class="manual-lesson"><h3>18. Cálculos ocultos e tamanhos matemáticos</h3><p>Compare &gt;&gt; hidden, &gt;&gt; code e blocos normais.</p><a class="button outline" href="../examples/18-hidden-comments-and-size.calc" download>Baixar arquivo de cálculo · 18-hidden-comments-and-size.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Hidden calculations and proportional math sizes&quot;
+---
+
+**Goal:** Keep calculations active without printing their blocks.
+
+**Do this:** Compare a hidden block, a size-18 block and a hidden size-14 block.
+
+**Starting result / behaviour:** Hidden calculations still execute and still report errors. Descriptions scale with mathematics.
+
+@line
+
+% Outside calculation blocks, this entire comment line is not rendered.
+# Background calculations
+The following hidden block defines quantities without printing them.
+&gt;&gt; hidden
+length = 4m;
+width = 3m;
+&lt;&lt;
+
+# Normal-size calculation
+&gt;&gt; size 12
+area = length*width % m^2 % A 12 pt formula with its proportional description
+&lt;&lt;
+
+@newline
+# Enlarged calculation
+&gt;&gt; size 18
+force = 36kN % kN % A larger definition and description
+stress = force/area % kPa % The same proportional formatting applies to equations
+&lt;&lt;
+
+# Compact calculation
+&gt;&gt; size 9
+ratio = length/width % % Compact mathematical notation
+&lt;&lt;
+
+% Hidden and size can be combined; a calculation error is still visible.
+&gt;&gt; hidden size 14
+check_value = area/12m^2;
+&lt;&lt;
+
+First source line.
+Second source line.
+@newline
+This sentence contains inline mathematics: &gt;&gt; 2m*2m % m^2 % &lt;&lt;.
+</code></pre></details></article><article id="lesson-19" class="manual-lesson"><h3>19. Tabelas e conteúdo paralelo</h3><p>Edite uma tabela Markdown e os elementos paralelos.</p><a class="button outline" href="../examples/19-tables-and-parallel-layout.calc" download>Baixar arquivo de cálculo · 19-tables-and-parallel-layout.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Tables, captions and parallel content&quot;
+---
+
+**Goal:** Build tables, resize columns and place calculations side by side.
+
+**Do this:** Place the cursor near the table; choose Table; resize a column; save or update a template.
+
+**Starting result / behaviour:** Column widths and fixed rows/columns are stored in the .calc source.
+
+@line
+
+# Editable Markdown table
+| Quantity | Value | Notes |
+| :--- | ---: | :--- |
+| Span | 6 m | Simply supported |
+| Line load | 12 kN/m | Service load |
+| Moment | &gt;&gt; 12kN/m*(6m)^2/8 % kN*m % &lt;&lt; | Calculated in the table |
+: Design input summary
+{fixed-rows=1 fixed-cols=1 widths=180,140,300}
+
+Place the cursor near the table and choose Table to edit cells, resize columns or save a reusable template.
+
+# Parallel calculations
+&gt;&gt;
+span = 6 % m % Span |
+load = 12 % kN/m % Uniform load
+moment = load*span^2/8 % kN*m % Maximum moment |
+reaction = load*span/2 % kN % End reaction
+&lt;&lt;
+
+# Parallel images with captions
+![First beam](beam.svg){width=100%} | ![Second beam](beam.svg){width=100%}
+
+The image captions belong to their images. Use Image Size to edit a proportional width.
+</code></pre></details></article><article id="lesson-20" class="manual-lesson"><h3>20. Biblioteca de funções reutilizáveis</h3><p>Crie ou modifique uma função em sua biblioteca.</p><a class="button outline" href="../examples/20-function-library.calc" download>Baixar arquivo de cálculo · 20-function-library.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Functions and reusable categories&quot;
+---
+
+**Goal:** Save documented functions in nested user categories.
+
+**Do this:** Put the cursor on a named function; choose Add function; enter a description.
+
+**Starting result / behaviour:** The preceding comment supplies its description. Select Open to edit the saved .calc.
+
+@line
+
+# A documented function
+&gt;&gt;
+% Rectangle area from two compatible length arguments.
+function result = tutorial_rectangle_area(base,height)
+  result = base*height;
+endfunction
+area = tutorial_rectangle_area(2m,3m) % m^2 % Result with physical units
+&lt;&lt;
+
+To save this function, put the editor cursor on its declaration and use Add function in the Functions panel. The first preceding comment is its description. Choose or create a subcategory; nested folders form the category tree.
+
+Search for a function or constant in the Functions panel. Select it to read its description. Double-click it or choose Insert to insert its name and parameters.
+
+# Anonymous functions and plotting
+&gt;&gt;
+scale_factor = 2;
+f = @(x) scale_factor*sin(x) + 0.1*x^2 % Captures the current factor
+plot(f,[-3 3],&quot;color&quot;,&quot;blue&quot;,&quot;linewidth&quot;,2);
+grid on;
+title(&quot;Anonymous function&quot;);
+xlabel(&quot;x&quot;);
+ylabel(&quot;f(x)&quot;);
+&lt;&lt;
+</code></pre></details></article><article id="lesson-21" class="manual-lesson"><h3>21. Perfis de aparência</h3><p>Ajuste fontes, estilos e configurações em Options.</p><a class="button outline" href="../examples/21-document-options.calc" download>Baixar arquivo de cálculo · 21-document-options.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Document Options&quot;
+subtitle: &quot;Margins, running headers and fonts&quot;
+author: &quot;Engineering team&quot;
+orientation: portrait
+margin-top: 24
+margin-bottom: 22
+margin-left: 22
+margin-right: 18
+header-line-1: &quot;EXAMPLE ENGINEERING&quot;
+header-line-2: &quot;Project: offline worksheet&quot;
+header-line-3: &quot;Revision A&quot;
+header-image: &quot;tramemath-logo.png&quot;
+header-image-position: left
+header-image-width: 15
+header-rule: true
+footer-line-1: &quot;Prepared for demonstration&quot;
+footer-line-2: &quot;Review inputs before engineering use&quot;
+footer-rule: true
+font-cover-title-family: &quot;DejaVu Sans&quot;
+font-cover-title-size: 30
+font-cover-title-color: &quot;#145b8c&quot;
+font-cover-subtitle-family: &quot;DejaVu Sans&quot;
+font-cover-subtitle-size: 16
+font-cover-subtitle-color: &quot;#526070&quot;
+font-heading-1-family: &quot;DejaVu Sans&quot;
+font-heading-1-size: 18
+font-heading-1-color: &quot;#145b8c&quot;
+font-heading-2-family: &quot;DejaVu Sans&quot;
+font-heading-2-size: 14
+font-heading-2-color: &quot;#145b8c&quot;
+font-heading-3-family: &quot;DejaVu Sans&quot;
+font-heading-3-size: 11
+font-heading-3-color: &quot;#145b8c&quot;
+font-body-family: &quot;DejaVu Sans&quot;
+font-body-size: 10
+font-body-color: &quot;#203547&quot;
+font-table-fixed-family: &quot;DejaVu Sans&quot;
+font-table-fixed-size: 10
+font-table-fixed-color: &quot;#145b8c&quot;
+font-table-body-family: &quot;DejaVu Sans&quot;
+font-table-body-size: 10
+font-table-body-color: &quot;#203547&quot;
+font-header-family: &quot;DejaVu Sans&quot;
+font-header-size: 8
+font-header-color: &quot;#526070&quot;
+font-footer-family: &quot;DejaVu Sans&quot;
+font-footer-size: 8
+font-footer-color: &quot;#526070&quot;
+font-math-family: &quot;New Computer Modern Math&quot;
+font-math-size: 12
+font-math-color: &quot;#000000&quot;
+font-description-family: &quot;DejaVu Sans&quot;
+font-description-size: 9
+font-description-color: &quot;#526070&quot;
+---
+
+**Goal:** Control margins, running matter, typography and saved styles.
+
+**Do this:** Use Options &gt; Document, Page, Header and Footer, Fonts and Styles; Apply before closing.
+
+**Starting result / behaviour:** Saved .calcstyle profiles are editable text and preserve copies of their logo/header images.
+
+@line
+
+@summary
+# Document appearance
+Use the Options gear to edit these front-matter fields graphically. Dimensions are millimetres; font sizes are points; colors use hexadecimal RGB.
+
+## Paragraph and equations
+The running header has three text lines and a left-hand logo. The footer has two lines. Their optional thin rules help separate them from the body.
+&gt;&gt;
+span = 6 % m % Beam span
+load = 12 % kN/m % Uniform load
+moment = load*span^2/8 % kN*m % Bending moment
+&lt;&lt;
+
+### Styled table
+| Quantity | Value |
+| --- | ---: |
+| Span | 6 m |
+| Moment | 54 kN*m |
+: Styled table with a fixed first row and first column
+{fixed-rows=1 fixed-cols=1 widths=240,160}
+
+@newpage
+# Second page
+The running header and footer repeat. Font changes are stored in the .calc file and travel with it.
+</code></pre></details></article><article id="lesson-22" class="manual-lesson"><h3>22. Vetores extensos</h3><p>Altere o comprimento do vetor e confira a continuação.</p><a class="button outline" href="../examples/22-vector-continuation.calc" download>Baixar arquivo de cálculo · 22-vector-continuation.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Long vectors across pages&quot;
+---
+
+**Goal:** Let a vector wrap between elements and continue across pages.
+
+**Do this:** Enable numerical substitution and compare the named and substituted vectors.
+
+**Starting result / behaviour:** Continuation pages repeat the vector name, units and the exact index range.
+
+@line
+
+# Data
+&gt;&gt; hidden
+LoadVector = 10001:11200 % kN % One thousand two hundred loads
+&lt;&lt;
+
+# Paged vector
+&gt;&gt;
+ResultVector = LoadVector % kN % Full vector without cutting or reducing the font
+&lt;&lt;
+
+The continuation header repeats the vector name, units and the exact one-based index range visible on that page. Arrows indicate the same vector continues.
+
+For numerical substitution, enable Show numerical substitution before the result and render the following calculation.
+&gt;&gt;
+ScaledVector = 2*LoadVector % kN % Input and result keep their own names and units
+&lt;&lt;
+</code></pre></details></article><article id="lesson-23" class="manual-lesson"><h3>23. Matrizes extensas</h3><p>Aumente a matriz e confira a paginação.</p><a class="button outline" href="../examples/23-matrix-continuation.calc" download>Baixar arquivo de cálculo · 23-matrix-continuation.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Long matrices across pages&quot;
+---
+
+**Goal:** Read matrices across page and column bands.
+
+**Do this:** Inspect the continuation headers and compare columns between pages.
+
+**Starting result / behaviour:** The matrix name, units and column identifiers are repeated; normal font size is retained.
+
+@line
+
+&gt;&gt; hidden
+x = 10001:10160;
+LoadMatrix = [x;x+1000;x+2000;x+3000]&#x27; % kN % A 160 by 4 matrix
+&lt;&lt;
+
+# Full matrix
+&gt;&gt;
+ResultMatrix = LoadMatrix % kN % Rows continue on the following pages
+&lt;&lt;
+
+The name, units and column identification repeat on continuation pages. Columns remain aligned. Wider matrices are divided into labelled column bands.
+
+# Wide matrix
+&gt;&gt; hidden
+WideMatrix = LoadMatrix&#x27;;
+&lt;&lt;
+&gt;&gt;
+TransposedMatrix = WideMatrix % kN % Column bands preserve every cell
+&lt;&lt;
+</code></pre></details></article><article id="lesson-24" class="manual-lesson"><h3>24. Relatório do início ao fim</h3><p>Revise os dados compartilhados e gere o relatório.</p><a class="button outline" href="../examples/24-complete-report.calc" download>Baixar arquivo de cálculo · 24-complete-report.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Beam serviceability report&quot;
+subtitle: &quot;A complete offline worksheet&quot;
+author: &quot;Engineering team&quot;
+project: &quot;Tutorial example&quot;
+revision: &quot;A&quot;
+client: &quot;Example client&quot;
+language: en
+cover-image: &quot;tramemath-logo.png&quot;
+header-line-1: &quot;EXAMPLE ENGINEERING&quot;
+header-line-2: &quot;Beam serviceability&quot;
+header-line-3: &quot;Revision A&quot;
+header-image: &quot;tramemath-logo.png&quot;
+header-image-position: right
+header-image-width: 14
+header-rule: true
+footer-line-1: &quot;Engineering worksheet - tutorial example&quot;
+footer-line-2: &quot;Inputs and assumptions require independent review&quot;
+footer-rule: true
+decimals: 3
+---
+
+
+
+@cover
+
+**Goal:** Combine a cover, shared inputs, checks, tables and a plot.
+
+**Do this:** Edit the neighbouring report-data worksheet, save, render and export the main report.
+
+**Starting result / behaviour:** One set of source values drives the complete report and diagram.
+
+@line
+
+@summary Report contents
+@include &quot;24-report-data.calc&quot;
+
+# Model
+![Simply supported beam under a uniform load](beam.svg){width=85%}
+The source is editable plain text. Background inputs execute in the included hidden block.
+
+# Checks
+&gt;&gt; size 14
+moment = load*span^2/8 % kN*m % Maximum bending moment
+deflection = 5*load*span^4/(384*elasticity*inertia) % mm % Maximum displacement
+limit = span/250 % mm % Service limit
+if deflection &lt; limit
+  disp(&quot;Serviceability check: OK&quot;)
+else
+  disp(&quot;Serviceability check: NOT OK&quot;)
+endif
+&lt;&lt;
+
+# Summary table
+| Check | Result | Criterion |
+| :--- | ---: | :--- |
+| Moment | &gt;&gt; moment % kN*m % &lt;&lt; | Applied loading |
+| Deflection | &gt;&gt; deflection % mm % &lt;&lt; | Limit: &gt;&gt; limit % mm % &lt;&lt; |
+: Results for the original tutorial inputs
+{fixed-rows=1 fixed-cols=1 widths=220,170,240}
+
+# Moment diagram
+&gt;&gt;
+position = linspace(0m,span,61);
+bending = load.*position.*(span-position)/2;
+plot(position,bending,&quot;b-&quot;,&quot;linewidth&quot;,2);
+grid on;
+title(&quot;Bending moment&quot;);
+xlabel(&quot;Position [m]&quot;);
+ylabel(&quot;Moment [N*m]&quot;);
+&lt;&lt;
+
+@line
+Use Save as to copy this report and its local assets into a new folder. Included calculations are copied as well.
+</code></pre></details></article><article id="lesson-25" class="manual-lesson"><h3>25. Páginas largas e paisagem</h3><p>Altere a orientação em Options &gt; Page.</p><a class="button outline" href="../examples/25-landscape-options.calc" download>Baixar arquivo de cálculo · 25-landscape-options.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Landscape report with a centered header logo&quot;
+orientation: landscape
+margin-top: 24
+margin-bottom: 22
+margin-left: 20
+margin-right: 20
+header-image: &quot;tramemath-logo.png&quot;
+header-image-position: center
+header-image-width: 15
+header-line-1: &quot;Landscape worksheet&quot;
+header-line-2: &quot;Centered logo with text on the right&quot;
+header-line-3: &quot;TRAME Math Options example&quot;
+header-rule: true
+footer-line-1: &quot;First footer line&quot;
+footer-line-2: &quot;Second footer line&quot;
+footer-rule: true
+---
+
+**Goal:** Use landscape orientation and a centered header image.
+
+**Do this:** Compare Portrait and Landscape after Fit Page; adjust the header image height in Options.
+
+**Starting result / behaviour:** Page orientation belongs to the document; preview zoom only changes the screen view.
+
+@line
+
+# A wider page
+The Options dialog supports left, center and right logo positions. For a right logo, the text is on its left.
+&gt;&gt; size 16
+force = 100 % kN % Applied force
+area = 25 % cm^2 % Cross-sectional area
+stress = force/area % MPa % Average stress
+&lt;&lt;
+
+| Item | Load | Area | Stress |
+| --- | ---: | ---: | ---: |
+| Example | 100 kN | 25 cm^2 | 40 MPa |
+: A landscape summary table
+{fixed-rows=1 fixed-cols=1 widths=200,180,180,180}
+</code></pre></details></article><article id="lesson-26" class="manual-lesson"><h3>26. PDF, DOCX e ODT</h3><p>Exporte PDF, DOCX e ODT; verifique a aparência final.</p><a class="button outline" href="../examples/26-editable-export.calc" download>Baixar arquivo de cálculo · 26-editable-export.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Editable engineering report&quot;
+subtitle: &quot;Export this worksheet to DOCX and ODT&quot;
+language: en
+decimals: 3
+---
+
+**Goal:** Export a typeset PDF or a report with editable equations.
+
+**Do this:** Choose Export &gt; PDF, Word (DOCX) or OpenDocument (ODT); inspect equations in Word/Writer.
+
+**Starting result / behaviour:** PDF retains the Typst layout. DOCX/ODT equations are editable snapshots, not live .calc calculations.
+
+@line
+
+@summary
+# Model and results
+![Simply supported beam](beam.svg){width=60%}
+&gt;&gt; hidden
+load = 12 % kN/m % Uniform load
+span = 6 % m % Beam span
+&lt;&lt;
+&gt;&gt;
+M_max = load*span^2/8 % kN*m % Maximum bending moment
+F_1 = load*span/2 % kN % Support reaction
+alpha = sqrt(2) % Dimensionless coefficient
+Forces = [10 20; 30 40] % kN % Editable matrix
+&lt;&lt;
+The span is &gt;&gt; span % m % &lt;&lt; and the support reaction is &gt;&gt; F_1 % kN % &lt;&lt;.
+
+| Quantity | Result |
+| :--- | ---: |
+| Maximum moment | &gt;&gt; M_max % kN*m % &lt;&lt; |
+| Reaction | &gt;&gt; F_1 % kN % &lt;&lt; |
+: Editable result table
+{fixed-rows=1 fixed-cols=1 widths=2,1}
+
+# Moment diagram
+&gt;&gt;
+position = linspace(0m,span,21);
+bending = load.*position.*(span-position)/2;
+plot(position,bending,&quot;b-&quot;,&quot;linewidth&quot;,2);
+grid on;
+title(&quot;Bending moment&quot;);
+xlabel(&quot;Position [m]&quot;);
+ylabel(&quot;Moment [N*m]&quot;);
+&lt;&lt;
+</code></pre></details></article><article id="lesson-27" class="manual-lesson"><h3>27. Editor de gráficos: da fonte ao gráfico</h3><p>Abra Plot Editor e altere uma série.</p><a class="button outline" href="../examples/27-plot-editor-workshop.calc" download>Baixar arquivo de cálculo · 27-plot-editor-workshop.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Plot Editor workshop&quot;
+language: en
+---
+
+**Goal:** Create, edit and validate the supported 2D graph families.
+
+**Do this:** Place the cursor on a graph and choose Plot Editor; choose a line style, marker or legend position; use an RGB picker; Apply twice.
+
+**Starting result / behaviour:** The preview follows the source. Repeated Apply does not add extra figure/hold commands; disabled fields do not affect output.
+
+@line
+
+# Worksheet data
+&gt;&gt; hidden
+x = [0 1 2 3];
+y = [1 4 2 5];
+Y = [1 2; 4 3; 2 4; 5 6];
+Z = [1 2 3; 4 6 5; 7 8 9];
+radius = @(t) 1+0.4*cos(3*t);
+&lt;&lt;
+# Lines and markers
+&gt;&gt;
+figure;
+plot(x,y,&quot;-o&quot;,&quot;linewidth&quot;,2,&quot;displayname&quot;,&quot;Measurements&quot;);
+grid on;
+legend(&quot;location&quot;,&quot;northwest&quot;);
+title(&quot;Measured response&quot;);
+plotsize(160,70);
+&lt;&lt;
+# Grouped bars
+&gt;&gt;
+figure;
+bar(x,Y,&quot;grouped&quot;);
+grid on;
+title(&quot;Two load cases&quot;);
+plotsize(160,70);
+&lt;&lt;
+@newpage
+# A polar function
+&gt;&gt;
+figure;
+polar(radius,[0 2*pi]);
+grid on;
+title(&quot;Captured function in polar coordinates&quot;);
+plotsize(160,70);
+&lt;&lt;
+# A matrix field
+&gt;&gt;
+figure;
+imagesc(Z);
+title(&quot;Matrix heatmap&quot;);
+plotsize(160,70);
+&lt;&lt;
+The complete 32-plot-editor.calc gallery demonstrates all plot commands available in the editor, including scatter, stem, stairs, barh, area, fill, hist, errorbar, logarithmic plots, fplot, parametric curves, contours and reference lines.
+</code></pre></details></article><article id="lesson-28" class="manual-lesson"><h3>28. Criar e editar dados</h3><p>Edite os dados e atualize o gráfico associado.</p><a class="button outline" href="../examples/28-worksheet-data.calc" download>Baixar arquivo de cálculo · 28-worksheet-data.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Create and edit plot data&quot;
+---
+
+**Goal:** Manage unit-aware vectors, matrices, sequences and functions from Plot Editor.
+
+**Do this:** Select loads &gt; Edit Definition &gt; Save Changes; or New Data &gt; Create Data; then Apply in Plot Editor.
+
+**Starting result / behaviour:** Data edits are staged before Apply. Matrix orientation, marker sizes, fill opacity and bins/levels follow the selected plot type.
+
+@line
+
+# Data with physical units
+&gt;&gt; hidden
+stations = [0 1 2 3] % m % Measurement stations;
+loads = [10 12; 16 18; 14 15; 20 24] % kN % Two load cases;
+&lt;&lt;
+# Compare load cases
+&gt;&gt;
+figure;
+plot(stations,loads,&quot;-o&quot;,&quot;linewidth&quot;,2);
+xunit(&quot;m&quot;);
+yunit(&quot;kN&quot;);
+xlabel(&quot;Station&quot;);
+ylabel(&quot;Load&quot;);
+grid on;
+legend(&quot;Case A&quot;,&quot;Case B&quot;);
+title(&quot;Editable worksheet data&quot;);
+plotsize(160,80);
+&lt;&lt;
+Select loads in Worksheet Data to inspect its matrix. Edit Definition opens Save Changes. New Data offers a vector/matrix grid, linspace sequence or anonymous function. Create Data and Save Changes stage source edits; Apply in Plot Editor saves them into the worksheet.
+</code></pre></details></article><article id="lesson-29" class="manual-lesson"><h3>29. Integração e raízes</h3><p>Teste integração e raízes com valores conhecidos.</p><a class="button outline" href="../examples/29-numerical-methods.calc" download>Baixar arquivo de cálculo · 29-numerical-methods.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Integration and root finding&quot;
+---
+
+**Goal:** Pass a function to a numerical method and show its integration region.
+
+**Do this:** Read tutorial_simpson, change the even n, inspect the shaded region and the bisection root.
+
+**Starting result / behaviour:** Integration is about 1.189782475; the cubic root is about 1.52138.
+
+@line
+
+# A function argument
+&gt;&gt;
+curve = @(x) sin(x)+0.1*x^2;
+a = 1;
+b = 2;
+n = 200;
+integral = tutorial_simpson(curve,a,b,n) % Approximate integral
+&lt;&lt;
+The initial integral is approximately 1.189782475. Increase the even subdivision count and compare.
+# The integration region
+&gt;&gt;
+x_area = linspace(a,b,201);
+y_area = curve(x_area);
+figure;
+fill([a x_area b],[0 y_area 0],&quot;blue&quot;,&quot;facealpha&quot;,0.25,&quot;edgecolor&quot;,&quot;none&quot;);
+hold on;
+plot(x_area,y_area,&quot;b-&quot;,&quot;linewidth&quot;,2);
+grid on;
+title(&quot;Integration from a to b&quot;);
+xlabel(&quot;x&quot;);
+ylabel(&quot;f(x)&quot;);
+plotsize(160,75);
+&lt;&lt;
+# Root finding with the bundled function
+&gt;&gt;
+objective = @(x) x^3-x-2;
+root = bissecao(objective,1,2) % Approximate root near 1.52138
+&lt;&lt;
+# An editable implementation
+&gt;&gt; hidden
+% Simpson integration for a positive even subdivision count.
+function result = tutorial_simpson(f,a,b,n)
+  h = (b-a)/n;
+  accumulated = f(a)+f(b);
+  for i = 1:(n-1)
+    if mod(i,2)==0
+      accumulated += 2*f(a+i*h);
+    else
+      accumulated += 4*f(a+i*h);
+    endif
+  endfor
+  result = accumulated*h/3;
+endfunction
+&lt;&lt;
+</code></pre></details></article><article id="lesson-30" class="manual-lesson"><h3>30. Modelos polinomiais</h3><p>Altere os dados do ajuste e confira os resíduos.</p><a class="button outline" href="../examples/30-polynomials.calc" download>Baixar arquivo de cálculo · 30-polynomials.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Polynomial fitting and roots&quot;
+---
+
+**Goal:** Fit a polynomial and evaluate its values, derivative, integral and roots.
+
+**Do this:** Change the fit degree or observations, then compare the residual norm and graph.
+
+**Starting result / behaviour:** polyval uses descending coefficients; roots([1 -3 2]) gives the set {1,2}.
+
+@line
+
+# Measurements and fit
+&gt;&gt;
+x = [0 1 2 3 4 5];
+y = [1 2.2 2.8 3.6 5.1 7.9];
+p = polyfit(x,y,2) % Descending polynomial coefficients
+y_estimated = polyval(p,x);
+fit_error = norm(y-y_estimated) % Residual norm
+derivative = polyder(p) % Derivative coefficients
+primitive = polyint(p) % Antiderivative coefficients
+known_roots = roots([1 -3 2]) % The roots are 1 and 2
+&lt;&lt;
+# Inspect the fitted curve
+&gt;&gt;
+x_fit = linspace(0,5,101);
+y_fit = polyval(p,x_fit);
+figure;
+plot(x,y,&quot;o&quot;,&quot;displayname&quot;,&quot;Measurements&quot;);
+hold on;
+plot(x_fit,y_fit,&quot;-&quot;,&quot;linewidth&quot;,2,&quot;displayname&quot;,&quot;Quadratic fit&quot;);
+legend(&quot;location&quot;,&quot;northwest&quot;);
+grid on;
+title(&quot;Polynomial curve fitting&quot;);
+xlabel(&quot;x&quot;);
+ylabel(&quot;y&quot;);
+plotsize(160,85);
+&lt;&lt;
+Compare polynomial degrees and residuals. A smaller residual alone does not establish that a higher-degree model is appropriate.
+</code></pre></details></article><article id="lesson-31" class="manual-lesson"><h3>31. Estudo matricial de engenharia</h3><p>Compare a resposta matricial com uma referência independente.</p><a class="button outline" href="../examples/31-buckling-study.calc" download>Baixar arquivo de cálculo · 31-buckling-study.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Matrix assembly and a buckling eigenproblem&quot;
+---
+
+**Goal:** Assemble stiffness matrices and solve a generalized eigenproblem.
+
+**Do this:** Inspect K, G, constrained degrees of freedom, eig and the normalized first mode.
+
+**Starting result / behaviour:** For the supplied model the first critical load is approximately 2895.5625 kN.
+
+@line
+
+# Model
+Pinned ends; four equally spaced interior lateral springs; 50 beam elements.
+Inputs use the conventional kN-cm system. Matrix entries are numerical because displacement and rotation degrees of freedom have different physical dimensions.
+&gt;&gt; hidden
+% ==================================================================
+% COLUMN BUCKLING (FEM) WITH LATERAL DISCRETE SPRINGS OR RESTRAINTS
+% ==================================================================
+
+% -----------------------------
+% INPUT DATA
+% -----------------------------
+E  = 20000        % Young modulus (kN/cm²)
+I  = 1673         % Moment of inertia (cm^4)
+L  = 1500         % Column length (cm)
+nk = 4            % number of springs equally spaced along the length of the columns.
+step = 10         % number of nodes for each segment
+
+% Discrete stiffness
+k_node = 20.121   % [kN/cm] (force per length per displacement)
+
+% -----------------------------
+% MESH
+% -----------------------------
+ne = step*(nk+1)  % total number of elements
+nn = ne + 1      % total number of nodes
+ndof = 2 * nn    % DOFs: w, theta
+Le = L / ne      % element length
+
+% -----------------------------
+% INITIALIZE MATRICES
+% -----------------------------
+K = zeros(ndof)   % elastic stiffness
+G = zeros(ndof)   % geometric stiffness
+
+% -----------------------------
+% ELEMENT MATRICES
+% -----------------------------
+ke = (E*I/Le^3) * ...
+   [12     6*Le   -12     6*Le;
+    6*Le   4*Le^2 -6*Le   2*Le^2;
+   -12    -6*Le    12    -6*Le;
+    6*Le   2*Le^2 -6*Le   4*Le^2];
+
+kg = (1/(30*Le)) * ...
+   [36     3*Le   -36     3*Le;
+    3*Le   4*Le^2 -3*Le  -Le^2;
+   -36    -3*Le    36    -3*Le;
+    3*Le  -Le^2   -3*Le   4*Le^2];
+
+% -----------------------------
+% ASSEMBLY
+% -----------------------------
+for e = 1:ne
+   dofs = [2*e-1 2*e 2*e+1 2*e+2];
+   K(dofs,dofs) = K(dofs,dofs) + ke;
+   G(dofs,dofs) = G(dofs,dofs) + kg;
+end
+
+% ---------------------------------
+% ADD LATERAL SPRINGS AT STEP NODES
+% ---------------------------------
+for i = 1:step:nn-1
+   dof_w = 2*i - 1;   % transverse displacement DOF
+   K(dof_w, dof_w) = K(dof_w, dof_w) + k_node;
+end
+
+% -----------------------------
+% BOUNDARY CONDITIONS (Pinned-Pinned)
+% -----------------------------
+bc = [1, 2*nn-1];   % w = 0 at both ends
+free_dofs = setdiff(1:ndof, bc);
+Kf = K(free_dofs, free_dofs);
+Gf = G(free_dofs, free_dofs);
+
+% -----------------------------
+% SOLVE EIGENVALUE PROBLEM
+% -----------------------------
+[V, D] = eig(Kf, Gf);
+Pcr = diag(D);
+Pcr = real(Pcr(Pcr &gt; 0));
+[Pcr_sorted, idx] = sort(Pcr);
+
+% -----------------------------
+&lt;&lt;
+Young modulus: &gt;&gt; E % kN/cm^2 % &lt;&lt;. Inertia: &gt;&gt; I % cm^4 % &lt;&lt;.
+Length: &gt;&gt; L % cm % &lt;&lt;. Spring stiffness: &gt;&gt; k_node % kN/cm % &lt;&lt;.
+
+# Critical loads
+&gt;&gt;
+% -----------------------------
+printf(&#x27;\nCRITICAL LOADS OF A SLENDER COLUMN&#x27;);
+printf(&#x27;\nWITH DISCRETE LATERAL RESTRAINTS \n\n&#x27;);
+for i = 1:min(5,length(Pcr_sorted))
+   fprintf(&#x27; Mode %d: %0.4f kN\n&#x27;, i, Pcr_sorted(i));
+end
+
+% -----------------------------
+&lt;&lt;
+
+# First buckling mode
+The horizontal coordinate is converted from centimetres to metres for this graph.
+&gt;&gt;
+% -----------------------------
+mode1 = zeros(ndof,1);
+mode1(free_dofs) = V(:,idx(1));
+w = mode1(1:2:end);
+x = linspace(0,L,nn);
+figure;
+plot(x/100, w/max(abs(w)), &#x27;-o&#x27;,&#x27;LineWidth&#x27;,2);
+grid on;
+xlabel(&#x27;x (m)&#x27;);
+ylabel(&#x27;Normalized displacement&#x27;);
+title(&#x27;Buckling Mode Shape&#x27;);
+&lt;&lt;
+</code></pre></details></article><article id="lesson-32" class="manual-lesson"><h3>32. Portabilidade e recuperação de erros</h3><p>Copie o documento com seus recursos e corrija uma linha com erro.</p><a class="button outline" href="../examples/32-portable-and-diagnostics.calc" download>Baixar arquivo de cálculo · 32-portable-and-diagnostics.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Portable worksheets and clear diagnostics&quot;
+---
+
+**Goal:** Keep images with worksheets and recover from invalid input.
+
+**Do this:** Use Save as to a new folder; inspect the copied image reference; practise a temporary plot input error.
+
+**Starting result / behaviour:** Images with conflicting contents are renamed. Correcting invalid data restores the preview without an abort dialog.
+
+@line
+
+# A familiar variable name
+&gt;&gt;
+length = 4 % m % Room length
+width = 3 % m % Room width
+area = length*width % m^2 % Floor area
+&lt;&lt;
+The variable area is a calculation variable. area(x,y) is also a plot command when not shadowed by a variable of that name.
+# A result inside text
+The room has &gt;&gt; area % m^2 % &lt;&lt; of floor area.
+# A portable illustration
+![Beam model](beam.svg){width=65%}
+Use Save as to copy the worksheet to a new folder with its referenced images. If a destination image has the same name but different contents, the copied image gets a new name and the saved references are adjusted.
+# Recovering from an error
+Use Plot Editor on a plot, type an incomplete data expression, and read the inline message. Correct it to restore the preview. Apply remains unavailable while the plot is invalid.
+% To practise a dimensional error, temporarily try area + 1s in a calculation.
+Hidden blocks execute normally; errors are not hidden. Save included files before recalculating their parent document.
+</code></pre></details></article><article id="lesson-33" class="manual-lesson"><h3>33. PDF em formato de apresentação</h3><p>Altere os títulos e as páginas em paisagem.</p><a class="button outline" href="../examples/33-landscape-presentation.calc" download>Baixar arquivo de cálculo · 33-landscape-presentation.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;From calculation to presentation&quot;
+subtitle: &quot;A paginated landscape PDF&quot;
+author: &quot;Engineering team&quot;
+language: en
+orientation: landscape
+font-body-size: 14
+font-math-size: 18
+cover-image: &quot;tramemath-logo.png&quot;
+---
+
+
+
+@cover
+
+**Goal:** Use a cover, landscape pages and explicit page breaks for a presentation.
+
+**Do this:** Choose Landscape above the preview; use Options &gt; Page for margins, select Single page and a page number, then export PDF.
+
+**Starting result / behaviour:** The result is a paginated landscape document with live source calculations.
+
+@line
+
+@newpage
+# Model and assumptions
+![Simply supported beam](beam.svg){width=75%}
+&gt;&gt;
+span = 6 % m % Beam span |
+load = 12 % kN/m % Uniform load
+&lt;&lt;
+@newpage
+# Result and diagram
+&gt;&gt;
+moment = load*span^2/8 % kN*m % Maximum moment
+x = linspace(0,1,81)*span;
+M = load*x.*(span-x)/2;
+figure;
+plot(x,M,&quot;linewidth&quot;,2);
+grid on;
+xunit(&quot;m&quot;);
+xlabel(&quot;Position&quot;);
+yunit(&quot;kN*m&quot;);
+ylabel(&quot;Moment&quot;);
+title(&quot;Bending moment&quot;);
+plotsize(230,60);
+&lt;&lt;
+This is a landscape PDF workflow using @newpage, not a slide-animation editor or a PowerPoint exporter.
+</code></pre></details></article><article id="lesson-34" class="manual-lesson"><h3>34. Registro técnico reutilizável</h3><p>Salve o código e as imagens; revise e exporte o resultado.</p><a class="button outline" href="../examples/34-review-and-share.calc" download>Baixar arquivo de cálculo · 34-review-and-share.calc</a><details><summary>Código-fonte</summary><pre><code>---
+title: &quot;Review, reuse and share&quot;
+---
+
+**Goal:** Build a reviewable workflow and distinguish implemented tools from future work.
+
+**Do this:** Review the example utilisation, save inputs and assets, and choose an output format.
+
+**Starting result / behaviour:** The value of the project is its growing collection of reusable technical content.
+
+@line
+
+# A visible check
+&gt;&gt;
+resistance = 80 % kN % Available resistance
+load = 60 % kN % Applied load
+utilisation = load/resistance % Dimensionless utilisation
+if utilisation &lt;= 1
+  disp(&quot;Within this worksheet&#x27;s example limit&quot;);
+else
+  disp(&quot;Above this worksheet&#x27;s example limit&quot;);
+endif
+&lt;&lt;
+# A repeatable review
+- Change one input and inspect the effect on equations and plots.
+- Keep assumptions and descriptions with their definitions.
+- Use Options to reuse report styles and Table to reuse templates.
+- Use the Functions tree to document and reuse named functions.
+- Export PDF for the rendered layout or DOCX/ODT for editable report equations.
+- Save the .calc and its images together for future recalculation.
+# What is supported today
+The desktop application runs calculations locally in Pascal. It supports a practical subset of MATLAB/Octave-style syntax; arbitrary external MATLAB/Octave programs and toolboxes are not guaranteed to run unchanged.
+# Planned directions
+3D plots, tablet/freehand sketches and parametric drawings tied to worksheet variables are future directions, not current tools in this release.
+</code></pre></details></article></section></main><footer><div class="wrap">TRAME Math · TRAMETOOLS · MIT · <a href="https://trametools.com">trametools.com</a></div></footer></body></html>

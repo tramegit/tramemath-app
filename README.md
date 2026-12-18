@@ -17,7 +17,7 @@ content that can be gathered, reviewed and reused.
 The application source is **MIT licensed**. Bundled tools, libraries and fonts
 retain their own licences; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Current release: 0.9.0
+## Current release: 0.9.1
 
 - Native Free Pascal/Lazarus Qt5 interface with source and PDF preview side by side.
 - Optional editor autocomplete with Tab, and independent dark page preview.
@@ -48,19 +48,19 @@ there is no slide-animation or PowerPoint editor.
 Use the local Debian package on a compatible amd64 Ubuntu 24.04 / Mint 22 system:
 
 ```sh
-sudo apt install ./dist/tramemath_0.9.0-1_amd64.deb
+sudo apt install ./dist/tramemath_0.9.1-1_amd64.deb
 tramemath
 ```
 
 For compatible RPM-based distributions (x86_64, Qt 5.15, glibc ≥ 2.34):
 
 ```sh
-sudo dnf install ./dist/tramemath-0.9.0-1.x86_64.rpm
+sudo dnf install ./dist/tramemath-0.9.1-1.x86_64.rpm
 ```
 
 The RPM contains the tested Debian payload and was verified for package integrity
 and extracted file contents. Native installation on a Fedora or openSUSE system
-has not yet been validated. See [release notes](RELEASE-0.9.0.md).
+has not yet been validated. See [release notes](RELEASE-0.9.1.md).
 
 Or run the built application in the source tree:
 
@@ -83,7 +83,7 @@ into a new writable folder. Help / F1 opens the packaged offline PDF.
 
 Start with `native/examples/tutorial/01-first-worksheet.calc`. Each lesson states
 its goal, an edit to make and the expected starting behaviour. The companion
-sources also live in `native/docs/tutorial-examples/`; `native/docs/tutorial.typ`
+sources also live in `native/docs/tutorial-examples/`; `native/docs/manual/index.html`
 and `native/docs/lessons.json` build the illustrated guide.
 
 ```text
@@ -122,7 +122,7 @@ make test-qt5            # light/dark theme and multi-page plot scrolling
 make test-layout         # PDF geometry, wrapping and array continuation
 make test-office         # editable Office content and container integrity
 make test-plot-editor    # requires a display; includes every graph in the gallery
-make docs                # illustrated offline tutorial
+make docs                # offline HTML manual (EN/PT/ES)
 make deb                 # application, documentation, examples and bundled tools
 make clean               # disposable build/test/cache output; keeps runtime tools
 ```
@@ -146,3 +146,7 @@ The site separates implemented features from planned work and offers the Linux
 installer with a SHA-256 checksum. Deploy the locally prepared `tm/downloads/`
 folder with the site. Binary installers are release artifacts, excluded from the
 source repository; see `tm/README.txt` to prepare them from a source checkout.
+
+## Windows x64 (Qt5)
+
+Use the 0.9.1 setup installer or the portable ZIP from the releases page. Windows source and build notes reside in windows-qt5-test; the folder name is historical. Windows runtime and setup validation still require a Windows VM. Help opens the included offline HTML manual (EN, PT-BR, ES).

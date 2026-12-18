@@ -1,0 +1,39 @@
+---
+title: "Polynomial fitting and roots"
+---
+
+**Goal:** Fit a polynomial and evaluate its values, derivative, integral and roots.
+
+**Do this:** Change the fit degree or observations, then compare the residual norm and graph.
+
+**Starting result / behaviour:** polyval uses descending coefficients; roots([1 -3 2]) gives the set {1,2}.
+
+@line
+
+# Measurements and fit
+>>
+x = [0 1 2 3 4 5];
+y = [1 2.2 2.8 3.6 5.1 7.9];
+p = polyfit(x,y,2) % Descending polynomial coefficients
+y_estimated = polyval(p,x);
+fit_error = norm(y-y_estimated) % Residual norm
+derivative = polyder(p) % Derivative coefficients
+primitive = polyint(p) % Antiderivative coefficients
+known_roots = roots([1 -3 2]) % The roots are 1 and 2
+<<
+# Inspect the fitted curve
+>>
+x_fit = linspace(0,5,101);
+y_fit = polyval(p,x_fit);
+figure;
+plot(x,y,"o","displayname","Measurements");
+hold on;
+plot(x_fit,y_fit,"-","linewidth",2,"displayname","Quadratic fit");
+legend("location","northwest");
+grid on;
+title("Polynomial curve fitting");
+xlabel("x");
+ylabel("y");
+plotsize(160,85);
+<<
+Compare polynomial degrees and residuals. A smaller residual alone does not establish that a higher-degree model is appropriate.

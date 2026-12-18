@@ -1,13 +1,13 @@
 TRAME Math 0.7.0 - static project site
 
 Deploy the CONTENTS of this tm/ directory at the requested project path:
-https://trametools/tm
+https://trametools.com/fm/
 All local assets are relative to index.html, so the site works in a subdirectory.
 No build step, external font/CDN, framework, analytics or backend is required.
 The site is in English; the application UI is English.
 
 Links:
-Project: https://trametools/tm
+Project: https://trametools.com/fm/
 Source: https://github.com/TrameGit/tramemath-app
 Author: https://www.linkedin.com/in/paulo-ormonde-75354836/
 

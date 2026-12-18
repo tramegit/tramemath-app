@@ -1,7 +1,7 @@
 # TRAME Math native application
 
-Version 0.9.0. The repository README is the current project overview and build
-reference. The illustrated guide is `docs/TrameMath-Tutorial.pdf`; its 34 guided,
+Version 0.9.1. The repository README is the current project overview and build
+reference. The illustrated guide is `docs/manual/index.html`; its 34 guided,
 executable lessons are in `docs/tutorial-examples/` and `examples/tutorial/`.
 
 - Project: https://trametools/tm

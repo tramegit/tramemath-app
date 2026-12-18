@@ -1,0 +1,27 @@
+TRAME Math 0.9.0 - Windows x64 Qt5 - Teste 2
+
+Atualizacao para a versao genuina Qt5 x64 (nao a antiga Win32).
+Feche o TRAME Math. Para o patch, extraia os arquivos na pasta do programa,
+substituindo tramemath.exe. O pacote completo pode ser extraido separadamente.
+
+A leitura de imagens utiliza o Qt5 diretamente e o formato PNG registrado
+no Windows; a imagem e capturada antes do dialogo de insercao.
+PNG, transparencia, dimensoes e protecao contra sobrescrita foram testados
+no Qt5 Linux. A compilacao Windows e os imports PE foram verificados no Linux.
+A execucao dos testes Windows ainda precisa ser realizada na VM.
+
+TESTE-CLIPBOARD.bat: testa imagem Qt, PNG MIME, PNG nativo, CF_DIB,
+clipboard vazio, protecao contra sobrescrita e o botao Paste Image
+(cancelar, aplicar, captura antes do dialogo, salvar PNG/Markdown e previa).
+TESTE-COMPLETO.bat: acrescenta testes numericos, caminhos Windows, Typst,
+PDFium, DOCX, ODT e importacao/exportacao Octave. Guarda resultados.txt em TEMP.
+ATENCAO: ambos substituem o conteudo da area de transferencia!
+Nao execute os dois ao mesmo tempo. Use a sessao interativa do Windows.
+
+Teste manual: copie uma imagem usando Win+Shift+S, Print Screen, Paint
+e/ou um navegador. Abra um arquivo .calc gravavel, clique Paste Image,
+preencha nome, descricao, largura e alinhamento, e clique Apply.
+Confirme o PNG na pasta e a imagem na previa. Teste tambem Cancel.
+Se estiver copiando entre Linux e a VM, confira primeiro se o Paint do
+Windows consegue colar a imagem; o compartilhamento do VirtualBox pode
+transportar somente texto dependendo da configuracao e versao.
